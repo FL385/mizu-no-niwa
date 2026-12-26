@@ -4,12 +4,12 @@ export const WIDTH=51,DEPTH=51;
 export const inBounds=(x,z)=>Math.abs(x)<=WIDTH&&Math.abs(z)<=DEPTH;
 export const ground=(x,z)=>-.557;
 export const floorType=()=> 'water';
-export const home={x:1.202,z:10.019,tx:1.18,ty:.764,tz:0};
+export const home={x:1.273,z:9.791,tx:1.379,ty:.72,tz:0};
 export const places=[
-  ['niwa','水の庭',1.202,10.019,1.18,.764,0],
+  ['niwa','水の庭',1.273,9.791,1.379,.72,0],
   ['soda','ラムネ',.24,6.56,0,.32,0],
   ['cat','三毛猫',2.495,-.075,.92,1.311,-1.834],
-  ['ice','氷',.31,-9.43,0,1.12,-16.85],
+  ['ice','氷',.31,-8.371,0,.913,-12.382],
   ['mill','水車',-24.9,-29.54,-30.5,1.457,-34.12],
   ['garden','石庭',1,-33.6,.57,1.13,-42.4],
   ['bath','ゆ',26.3,-30.5,26,1.65,-40],

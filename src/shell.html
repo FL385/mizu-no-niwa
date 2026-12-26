@@ -46,7 +46,11 @@
   <dialog id="map" aria-labelledby="mapTitle">
     <header><h2 id="mapTitle">水巷图</h2><button id="closeMap" class="close" aria-label="合起水巷图">×</button></header>
     <canvas id="sketch" width="1248" height="1248" aria-label="水巷平面图，红色箭头表示当前位置及朝向"></canvas>
-    <footer><span><i>↑</i> 你的位置与朝向</span><button id="home">回到庭院</button></footer>
+    <div id="travel">
+      <select id="destination" aria-label="目的地"><option value="">选择去处</option></select>
+      <button id="stroll" disabled>沿水漫步</button><button id="arrive" disabled>直接到达</button>
+    </div>
+    <footer><span id="mapNote" aria-live="polite">点选地名或圆点</span><button id="home">回到庭院</button></footer>
   </dialog>
   <dialog id="help" aria-labelledby="helpTitle">
     <header><h2 id="helpTitle">水の庭</h2><button id="close" class="close" aria-label="关闭操作说明">×</button></header>
@@ -55,15 +59,15 @@
       <dt>移动</dt><dd>W A S D 行走，按住 Shift 加快，C 蹲低</dd>
       <dt>环顾</dt><dd>拖动画面或用方向键，滚轮拉近，Q 回正</dd>
       <dt>互动</dt><dd>点击或按 E，按住水面或按 G 喂鱼</dd>
-      <dt>漫步</dt><dd>按 T 播放或暂停开场，R 回到庭院</dd>
+      <dt>漫步</dt><dd>T 播放或暂停，M 选去处，R 回到庭院</dd>
       <dt>画面</dt><dd>K 滤镜，N 时刻，V 方形，X 拍照</dd>
-      <dt>其他</dt><dd>B 声音，M 水巷图，L 锁定鼠标，P 隐藏界面</dd>
+      <dt>其他</dt><dd>B 声音，L 锁定鼠标，P 隐藏界面</dd>
     </dl>
     <dl class="mobile">
       <dt>移动</dt><dd>在左半边拖动，拖得远些就能走快一点</dd>
       <dt>环顾</dt><dd>在右半边拖动，同侧双指捏合缩放</dd>
       <dt>互动</dt><dd>轻点物件或拨水，长按水面喂鱼</dd>
-      <dt>操作</dt><dd>轻点右下角的纸船，调整声音和画面</dd>
+      <dt>操作</dt><dd>点纸船打开水巷图、声音和画面选项</dd>
     </dl>
     <div class="prefs">
       <label><input id="score" type="checkbox" checked> 配乐</label>

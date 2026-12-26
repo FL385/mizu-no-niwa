@@ -1,28 +1,31 @@
 import {S,C,vec,clamp,approach,smooth} from './core.js';
+import {fieldOfView} from './lighting.js';
 import {byId} from './land.js';
 import {arrival,route} from './route.js';
 import {eyeHeight} from './walk.js';
+import {promenade} from './trail.js';
 
 export function setView(camera,p){
   camera.position.set(p.x,p.y,p.z);
-  camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');
+  camera.rotation.set(p.pitch,-p.yaw,p.roll||0,'YXZ');
   camera.updateMatrixWorld();
 }
 export function navigator3D(app,scene,audio){
   const {physics}=scene,tour=route(physics);
-  let guidedMode=false,paused=false,tourTime=0,worldTime=0;
+  let guidedMode=false,paused=false,tourTime=0,worldTime=0,outing=null;
   let pose=arrival(byId.niwa,physics),yaw=pose.yaw,pitch=pose.pitch;
   let base=physics.floor(pose.x,pose.z),zoom=1,zoomLevel=1;
   let travel=0,lastRipple=0,strides=0,forward=false,touchFast=false;
   const keys=new Set(),stick=vec(),vel=vec();
-  let sensitivity=1,head=pose.y,bending=false,dolly=0;
+  let sensitivity=1,head=pose.y,bending=false;
+  let dolly=0,portrait=0,wide=0,narrow=0;
   function resetInput(){
     keys.clear();forward=false;stick.set(0,0,0);touchFast=false;vel.set(0,0,0);
   }
   function takeover(){
     if(guidedMode||paused){
       yaw=pose.yaw;pitch=pose.pitch;head=pose.y;vel.set(0,0,0);
-      guidedMode=false;paused=false;
+      guidedMode=false;paused=false;outing=null;
     }
   }
   function jump(goal){
@@ -33,32 +36,71 @@ export function navigator3D(app,scene,audio){
     base=physics.floor(pose.x,pose.z);
     yaw=pose.yaw;pitch=pose.pitch;zoom=zoomLevel=1;travel=0;bending=false;
     app.camera.zoom=1;app.camera.updateProjectionMatrix();
-    setView(app.camera,pose);
+    if(target===byId.niwa)seek(0);
+    else {app.cut?.();setView(app.camera,pose);}
   }
   function guided(active=true){
-    if(!active){if(guidedMode){takeover();paused=true;}return;}
-    if(!paused){jump('niwa');seek(0);scene.rewind?.();}
+    if(!active){if(guidedMode){guidedMode=false;paused=true;}return;}
+    if(!paused){jump('niwa');scene.rewind?.();}
     paused=false;guidedMode=true;
   }
-  // Keep the plaque, fish and cat inside a narrow upright viewport.
-  // A very wide screen has less vertical room. Start a little farther
-  // back to fit both the plaque and paper boat without a fisheye lens.
-  // The offset tapers to zero before reaching the gate.
-  function framed(t){
-    const p=tour.point(t),aspect=app.camera.aspect;
-    p.z+=dolly*smooth(1-t/3.48);
-    const portrait=smooth((1-aspect)*2.016);
+  function plan(goal){
+    const target=typeof goal==='string'?byId[goal]:goal;
+    if(!target)return null;
+    const start={...pose};
+    let aim=arrival(target,physics);
+    if(target===byId.niwa){
+      const {feet,...view}=framed(0,framing());
+      aim=view;
+    }
+    const path=promenade(physics,start,aim,!!app.uniforms.reducedFX.value);
+    return path?{...path,goal:target}:null;
+  }
+  function depart(path){
+    if(!path)return;
+    resetInput();
+    outing=path;tourTime=0;travel=0;bending=false;zoomLevel=1;
+    paused=false;guidedMode=true;
+  }
+  // The gate fills the height of the square shot. On wide displays
+  // move the eye back at BOTH gates to preserve the angulation to the
+  // plaque above and the boat below. The rightward arc clears the island.
+  // When rotating a device or switching frames, ease in the new offset.
+  function framing(dt){
+    const {aspect}=app.camera;
+    const offset=clamp(3.08*(.647/Math.tan(fieldOfView(aspect)*Math.PI/360)-1),0,1.046);
+    const blend=(a,b,rate)=>dt===undefined?b:a+clamp(b-a,-dt*rate,dt*rate);
+    return {dolly:blend(dolly,offset,1.16),
+      portrait:blend(portrait,smooth((1-aspect)*2.016),2.41),
+      wide:blend(wide,smooth((aspect-1)*1.52),3.33),
+      narrow:blend(narrow,smooth((.587-aspect)*4.16),2.41)};
+  }
+  function framed(t,{dolly,portrait,wide,narrow}){
+    const p=tour.point(t);
+    if(app.uniforms.reducedFX.value)p.roll=0;
     const emphasis=(a,w)=>smooth(1-Math.abs(a-t)/w);
-    if(portrait>0)p.yaw-=portrait*(.155*emphasis(0,2.92)+.046*emphasis(4,2.1)+
-      .063*emphasis(7.45,1.25)+.128*emphasis(12.129,.993)+.105*emphasis(14.3,2.168));
-    p.pitch+=smooth((aspect-1)*1.456)*emphasis(0,1.68)*.056;
+    const gate=emphasis(0,1.58)+emphasis(14,1.24);
+    const returning=emphasis(14,t<14?2.07:3.65);
+    p.z+=dolly*(emphasis(0,3.48)+returning);
+    p.x+=dolly*.305*returning;
+    if(portrait>0)p.yaw-=portrait*(.185*emphasis(0,2.92)+.051*emphasis(4,2.1)+
+      .061*emphasis(7.67,1.25)+.233*emphasis(12.05,1.89)+.043*emphasis(9.92,1.14)+.175*emphasis(14.08,2.54));
+    if(narrow>0){
+      p.yaw+=narrow*(.065*emphasis(6,1.54)-.078*emphasis(10,1.3)-.089*emphasis(12,1.3)
+        -.106*emphasis(0,2.95)-.116*emphasis(14,2.41));
+      p.z+=narrow*.192*(emphasis(0,3.48)+returning);
+    }
+    p.pitch+=(.011+wide*.089)*gate;
+    p.yaw-=(.018+.021*portrait)*emphasis(12.005,.755);
     return p;
   }
   function seek(t){
+    app.cut?.();
     resetInput();tourTime=clamp(t,0,tour.duration);
-    const {aspect}=app.camera;
-    dolly=clamp((aspect-1.79)*1.69,0,1.97);
-    const {feet,...view}=framed(tourTime);
+    outing=null;
+    const offsets=framing();
+    ({dolly,portrait,wide,narrow}=offsets);
+    const {feet,...view}=framed(tourTime,offsets);
     pose=view;yaw=view.yaw;pitch=view.pitch;head=view.y;
     base=physics.floor(view.x,view.z,feet);
     setView(app.camera,pose);
@@ -71,16 +113,24 @@ export function navigator3D(app,scene,audio){
     const lastX=pose.x,lastZ=pose.z;
     const key=a=>+keys.has(a);
     if(guidedMode){
-      tourTime=Math.min(tourTime+dt,tour.duration);
-      const view=framed(tourTime);
+      const duration=outing?outing.duration:tour.duration;
+      tourTime=Math.min(tourTime+dt,duration);
+      let view;
+      if(outing)view=outing.point(tourTime);
+      else{
+        const offsets=framing(dt);
+        ({dolly,portrait,wide,narrow}=offsets);
+        view=framed(tourTime,offsets);
+      }
       pose.x=view.x;pose.z=view.z;pose.y=head=view.y;
-      pose.yaw=yaw=view.yaw;pose.pitch=pitch=view.pitch;
-      if(tourTime>=tour.duration){takeover();scene.state.routeEnd?.();}
+      pose.yaw=yaw=view.yaw;pose.pitch=pitch=view.pitch;pose.roll=view.roll;
+      if(tourTime>=duration){takeover();scene.state.routeEnd?.();}
     }else if(!paused){
       yaw+=(key('ArrowRight')-key('ArrowLeft'))*dt*1.56/zoom;
       pitch=clamp(pitch+dt*(key('ArrowUp')-key('ArrowDown'))*1.16/zoom,-1.432,1.396);
       pose.yaw=approach(pose.yaw,yaw,39,dt);
       pose.pitch=approach(pose.pitch,pitch,39,dt);
+      pose.roll=approach(pose.roll,0,6.4,dt);
       const x=key('KeyD')-key('KeyA')+stick.x;
       const z=key('KeyW')-key('KeyS')-stick.y+(forward?1:0);
       const norm=Math.max(1,Math.hypot(x,z));
@@ -116,7 +166,8 @@ export function navigator3D(app,scene,audio){
     scene.simulate(worldTime,dt,app.camera,speed);
   }
   setView(app.camera,pose);
-  return {update,guided,tour,seek,takeover,keys,stick,jump,resetInput,look,
+  return {update,guided,tour,seek,takeover,keys,stick,jump,resetInput,look,plan,depart,
+    get outing(){return outing;},
     get paused(){return paused;},get guidedMode(){return guidedMode;},get time(){return worldTime;},
     get position(){return {...pose};},get floor(){return base;},get tourTime(){return tourTime;},
     walk(v){if(v)takeover();forward=v;},
@@ -124,6 +175,6 @@ export function navigator3D(app,scene,audio){
     sensitivity(v){sensitivity=v;},
     level(){takeover();pitch=0;zoomLevel=1;},
     scale(d){takeover();zoomLevel=clamp(zoomLevel*d,1,2.93);},
-    reset(){jump('niwa');seek(0);scene.rewind?.();}
+    reset(){jump('niwa');scene.rewind?.();}
   };
 }

@@ -10,7 +10,9 @@ function cloth(b,x,y,z,w,h,key,amp=.08,hue=0xfffffa,light=.06){
     for(let i=0;i<nx;i++){
       for(let j=0;j<ny;j++){
         let s=i/nx,r=(i+1)/nx,t=j/ny,d=(j+1)/ny;
-        b.sway(p=>.003+.87*Math.max(0,Math.min(1,(y-p[1])/h)),()=>b.face([pos(s,d),pos(r,d),pos(r,t),pos(s,t)],hue,CLOTH,key,[[s,1-d],[r,1-d],[r,1-t],[s,1-t]]));
+        const folded=key===null&&j===0;
+        const tint=folded?col(hue,.808+.043*S(i*1.98)):hue;
+        b.sway(p=>.003+.87*Math.max(0,Math.min(1,(y-p[1])/h)),()=>b.face([pos(s,d),pos(r,d),pos(r,t),pos(s,t)],tint,CLOTH,key,[[s,1-d],[r,1-d],[r,1-t],[s,1-t]]));
       }
     }
   });
@@ -26,9 +28,9 @@ export function laundry(b) {
       for(let j=0;j<5;j++)b.post(x,.276+j*.507,0,.041,.031,0x826630,BARK,8);
     }
     b.tube([-1.582,2.529,0],[1.56,2.529,0],.027,.027,0x8d6f32,BARK,8);
-    cloth(b,-1.103,2.524,.011,.464,1.045,'stripe',.089,0xf7f4dd,.211);
-    cloth(b,-.134,2.524,.014,1.242,1.486,null,.116,0xfffae0,.66);
-    cloth(b,.99,2.524,.014,.591,1.092,'fishcloth',.121,0xfff9f0,.294);
+    cloth(b,-1.149,2.524,.011,.543,1.028,'stripe',.089,0xf7f4dd,.308);
+    cloth(b,-.134,2.524,.014,1.348,1.442,null,.164,0xfffce4,.743);
+    cloth(b,1.013,2.524,.014,.666,1.092,'fishcloth',.132,0xfff9f0,.402);
     b.tube([1.367,2.414,.017],[1.489,2.636,.021],.013,.011,0xb0a056,BARK,7);
   });
 }
@@ -98,9 +100,13 @@ export function candyShop(b,rotors=[]){
     }
     b.box(-.592,1.364,.281,.413,2.01,.091,0x402a1c,WOOD);
     b.panel(-.592,1.355,.338,.382,1.805,'shopV',.35);
-    b.beam([-1.12,2.496,.17],[-1.12,2.501,1.1],.032,.032,tea,WOOD);
-    b.tube([-1.474,2.451,.977],[-.752,2.451,.977],.02,.021,tea,WOOD,6);
-    cloth(b,-1.129,2.433,.989, .662,.998,'ice',.061,0xffffe9,.71);
+    // An angled bracket lets a visitor see the shaved-ice banner
+    // from the gate as well as when facing the counter.
+    b.beam([-1.116,2.509,.17],[-1.116,2.509,1.123],.036,.036,tea,WOOD);
+    b.group(-1.116,0,1.105,.457,()=>{
+      b.tube([-.403,2.484,0],[.403,2.484,0],.021,.021,tea,WOOD,6);
+      cloth(b,0,2.461,.002,.725,1.013,'ice',.064,0xffffe9,.704);
+    });
     for(let [x,k] of [[-.209,'lottery'],[.423,'sweet'],[1.487,'soda'],[2.638,'lottery'],[3.021,'sweet']]){
       b.box(x,1.562,-.481,.426,.856,.046,tea,WOOD);
       b.panel(x,1.564,-.451,.408,.826,k,.267);

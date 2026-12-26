@@ -58,7 +58,7 @@ export function washing(ctx,x,z,X,Z,y=2.626,style=0){
 function echo(ctx){
   // Beyond the north gate the same composition recurs once. Walking round
   // the tree discloses an ice shop and lanes to both sides.
-  const x=.098,z=-16.077;
+  const x=0,z=-12.8;
   ctx.box(x,z,3.183,3.311,.323,'ramune-bed');
   ctx.local('second-spring',x,0,z,0,b=>{
     vending(b);sacredTree(b);mailbox(b);
@@ -127,9 +127,9 @@ function echo(ctx){
       letter.rotation.x=.631*(1-smooth(2*u));
     }
   });
-  washing(ctx,2.392,-16.824,5.302,-18.04,2.544,1);
-  ctx.plant(-3.791,-15.172,1,.907);
-  ctx.plant(4.262,-15.093,0,.971);
+  washing(ctx,2.392,-15.922,5.302,-17.138,2.544,1);
+  ctx.plant(-3.791,-12.689,1,.907);
+  ctx.plant(4.262,-12.372,0,.971);
   ctx.plant(-4.837,-19.803,3,.881);
   ctx.plant(-3.018,-20.023,0,1.166);
 }

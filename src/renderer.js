@@ -2,7 +2,7 @@ import {lighting,fieldOfView} from './lighting.js';
 import {T,vec,clamp,max,min} from './core.js';
 import {createAtlas,makeNoise} from './art.js';
 import {compactView} from './compact.js';
-import {worldVS,worldFS,depthFS,skyFS,planeVS,causticVS,causticFS,wavesFS,poolFS,blurFS,finishFS} from './optics.js';
+import {worldVS,worldFS,depthFS,skyFS,planeVS,causticVS,causticFS,wavesFS,poolFS,blurFS,meterFS,finishFS} from './optics.js';
 
 const U=value=>({value});
 const mat=()=>new T.Matrix4();
@@ -31,6 +31,7 @@ export function setup(canvas,{adaptive=true}={}) {
   const {sun,tint,lamps}=daylight;
   const span=software?24:20;
   const lightCam=new T.OrthographicCamera(-span,span,span,-span,.4,110.);
+  const canopyCam=new T.OrthographicCamera(-62,62,62,-62,.4,158);
   const farCam=new T.OrthographicCamera(-105,105,105,-105,1,332);
   const focus=vec(),wasSun=vec(),oldFocus=vec(1e3,1e3,1e3);
   // Snap the light space origin so stationary edges stay still between frames.
@@ -51,13 +52,19 @@ export function setup(canvas,{adaptive=true}={}) {
   }
   const lightDepth=target(msize,true,false,true),waveBuffer=target(fieldSize,false,true),lightPool=target(fieldSize,false,true);
   lightPool.texture.generateMipmaps=true;lightPool.texture.minFilter=T.LinearMipmapLinearFilter;
+  const canopyDepth=target(software?640:mobile?1152:1792,true,false,true);
   const distantDepth=target(software?8:mobile?896:1536,true,false,true);
   const opaque=target(1,true),reflection=target(1,true),composite=target(1),glare=Array.from({length:5},()=>target(1));
+  const meters=[target(1),target(1)];
+  let meterIndex=0,cold=true,resetShot=true;
+  const meteredAt=vec(),meteredDir=vec();
   const api={daylight,noShadow:[],software,mobile,dynamicLight:!software,fov:1};
   reflection.texture.generateMipmaps=true;
   reflection.texture.minFilter=T.LinearMipmapLinearFilter;
   const unis={
+    shutter:U(new T.Vector2()),deltaTime:U(0),resetLight:U(1),previousLight:U(null),lightMeter:U(null),
     film:U(new T.Vector2(0,0)),tint:U(tint),lamps:U(lamps),
+    canopyMatrix:U(mat()),canopyMap:U(canopyDepth.depthTexture),
     horizonMatrix:U(mat()),horizonMap:U(distantDepth.depthTexture),
     eye:U(vec()),sun:U(sun),clock:U(0),puff:U(0),randomMap:U(makeNoise()),viewRay:U(mat()),viewport:U(new T.Vector2(1,1)),
     shadowMatrix:U(vp(lightCam)),shadowPixel:U(1/msize),shadowMap:U(lightDepth.depthTexture),atlas:U(atlas.texture),nearClip:U(camera.near),farClip:U(camera.far),
@@ -66,7 +73,7 @@ export function setup(canvas,{adaptive=true}={}) {
     hulls:U(Array.from({length:4},()=>new T.Vector4(-20,-20,0,1))),
     fishAt:U(Array.from({length:9},()=>new T.Vector4(-20,-20,0,1))),waves:U(waveBuffer.texture),caustics:U(lightPool.texture),ripples:U(Array.from({length:14},()=>new T.Vector4(0,0,-10,0))),
     lowCost:U(+low),first:U(0),pixel:U(new T.Vector2()),inputMap:U(null),bloomA:U(glare[0].texture),bloomB:U(glare[1].texture),
-    bloomC:U(glare[3].texture),bloomD:U(glare[4].texture),flare:U(0),sunUV:U(vec()),reducedFX:U(+matchMedia('(prefers-reduced-motion:reduce)').matches)
+    bloomC:U(glare[software?2:3].texture),bloomD:U(glare[software?2:4].texture),flare:U(0),sunUV:U(vec()),reducedFX:U(+matchMedia('(prefers-reduced-motion:reduce)').matches)
   };
   const screen=(fragmentShader,ops={})=>new T.ShaderMaterial({defines,uniforms:unis,vertexShader:planeVS,fragmentShader,depthWrite:false,depthTest:false,...ops});
   const worldMat=new T.ShaderMaterial({defines,uniforms:unis,vertexShader:worldVS,fragmentShader:worldFS,side:T.DoubleSide});
@@ -74,7 +81,7 @@ export function setup(canvas,{adaptive=true}={}) {
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),screen(skyFS,{depthTest:true}));
   quad.frustumCulled=false;
   const flatCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  const sky=quad.material,surf=screen(wavesFS),pool=screen(poolFS),blur=screen(blurFS),finish=screen(finishFS);
+  const sky=quad.material,surf=screen(wavesFS),pool=screen(poolFS),blur=screen(blurFS),meter=screen(meterFS),finish=screen(finishFS);
   const lightNet=new T.Mesh(new T.PlaneGeometry(2,2,netSize,netSize),
     screen(causticFS,{vertexShader:causticVS,side:T.DoubleSide,transparent:true,forceSinglePass:true,blending:T.AdditiveBlending}));
   lightNet.frustumCulled=false;
@@ -175,6 +182,15 @@ export function setup(canvas,{adaptive=true}={}) {
         world.overrideMaterial=shadowMat;renderer.render(world,cam);world.overrideMaterial=null;
         culling?.restore();
       }
+      if(cold){
+        // A fixed view of the upper sky is shared across the whole town.
+        // Keep it separate from the narrower moving sun shadow.
+        canopyCam.position.set(-5.2,75,-68.1);
+        canopyCam.lookAt(0,0,0);canopyCam.updateMatrixWorld();
+        unis.canopyMatrix.value.copy(vp(canopyCam));
+        visible(canopyCam,4);
+        cast(canopyCam,canopyDepth);
+      }
       oldFocus.copy(camera.position);
       if(!software&&(dirty||sunChange>(moving?.006:.000001))){
         wasSun.copy(sun);
@@ -210,7 +226,7 @@ export function setup(canvas,{adaptive=true}={}) {
     api.restore?.();
     pass(pool,composite);
     let previous=composite;
-    for(let i=0;i<glare.length;i++){
+    for(let i=0;i<(software?3:glare.length);i++){
       unis.first.value=i===0?1:0;
       unis.inputMap.value=previous.texture;
       unis.pixel.value.set(1/previous.width,1/previous.height);
@@ -220,17 +236,34 @@ export function setup(canvas,{adaptive=true}={}) {
     const sunP=sun.clone().add(camera.position).project(camera);
     const s=unis.sunUV.value;
     s.set(sunP.x*.5+.5,sunP.y*.5+.5,dir.dot(sun));
-    // Only bloom into the lens when there is a direct path to the sun.
-    let flare=clamp(1.17-3.4*max(0,Math.abs(s.x-.5)-.408,Math.abs(s.y-.5)-.418));
-    if(s.z<.3)flare=0;
-    else if(flare>.0){
-      let q=camera.position.clone().addScaledVector(sun,(3.74-camera.position.y)/sun.y);
-      if(Math.abs(q.x)<9&&Math.abs(q.z)<7.3&&(Math.abs(q.x)>4.26||Math.abs(Math.abs(q.z)-6.4)<1.0))flare*=.11;
-      if(Math.hypot(q.x+.22,q.z+.58)<1.54)flare*=.36;
+    const margin=.5-max(Math.abs(s.x-.5),Math.abs(s.y-.5));
+    const u=clamp((margin+.077)/.107);
+    const fringe=clamp((margin+.422)/.311);
+    // Veiling glare reaches the lens before the disc enters the frame.
+    const source=.718*u*u*(3-2*u)+.282*fringe*fringe*(3-2*fringe);
+    unis.flare.value=s.z<.24?0:source*(1-.79*tint.y-.29*tint.x);
+    // Discontinuous jumps must not carry afterimages into a different street.
+    const cut=cold||resetShot||meteredAt.distanceToSquared(camera.position)>2.25||meteredDir.dot(dir)<.57;
+    // Angular velocity in camera space, independent of the refresh rate.
+    // A dolly or a resize on its own cannot produce a whip-pan smear.
+    const shutter=unis.shutter.value;
+    if(cut||dt<=0||unis.reducedFX.value)shutter.set(0,0);
+    else{
+      const u=meteredDir.clone().applyQuaternion(camera.quaternion.clone().invert());
+      const speed=Math.hypot(u.x,u.y)/dt;
+      const amount=clamp((speed-.924)/2.35);
+      const exposure=amount*min(.041,.127/max(.001,speed));
+      shutter.set(u.x*exposure/dt,u.y*exposure/dt);
     }
-    flare*=1-.85*tint.y;
-    unis.flare.value+=(flare-unis.flare.value)*(1-Math.exp(-dt*8.1));
+    unis.deltaTime.value=min(.15,max(0,dt));
+    unis.resetLight.value=+cut;
+    if(cold){renderer.setRenderTarget(meters[meterIndex]);renderer.clear(true,false,false);}
+    unis.previousLight.value=meters[meterIndex].texture;
+    meterIndex=1-meterIndex;
     unis.inputMap.value=composite.texture;
+    pass(meter,meters[meterIndex]);
+    unis.lightMeter.value=meters[meterIndex].texture;
+    meteredAt.copy(camera.position);meteredDir.copy(dir);cold=resetShot=false;
     pass(finish,null);
     frames++;
     const now=performance.now();
@@ -272,6 +305,14 @@ export function setup(canvas,{adaptive=true}={}) {
       canvas.toBlob(receive,'image/png');
     }finally{refresh=true;}
   }
+  // Explicit cuts also cover a jump to another angle at the same spot.
+  // Do not rebuild the whole canopy or carry the previous street's film.
+  function cut(){
+    resetShot=true;
+    lastMirror=lastShadow=-20;
+    dirty=true;
+  }
+  canvas.addEventListener('webglcontextrestored',()=>{cold=dirty=refresh=true;});
   resize();
-  return Object.assign(api,{world,atlas,worldMat,camera,draw,renderer,photograph,swatches,ripple,uniforms:unis,refresh:()=>{lens();dirty=true;refresh=true;},stats:()=>({ms:dtSample,quality,frames,hdr,low,software,tri:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures})});
+  return Object.assign(api,{world,atlas,worldMat,camera,draw,cut,renderer,photograph,swatches,ripple,uniforms:unis,refresh:()=>{lens();dirty=true;refresh=true;},stats:()=>({ms:dtSample,quality,frames,hdr,low,software,tri:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures})});
 }

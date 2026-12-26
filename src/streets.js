@@ -1,6 +1,7 @@
 import {PI,TAU,C,rand,pick,col,abs,min,max,WOOD,BARK,TILE,METAL,STONE,PLASTER,GLASS,LEAF} from './core.js';
 import {mount,cedar,frame,light,plaster,ink,bronze,gold,roofs,panel,plaque,windowGrid,balustrade,roof,gable,canopy,noren,lantern,crate,rope} from './joinery.js';
 import {pot} from './plants.js';
+import {climber,sill,rainChain,eaveDetail,washcloth} from './veranda.js';
 
 function flowerBox(b,w){
   b.box(0,.134,0,w,.288,.397,0x905839,WOOD);
@@ -92,6 +93,13 @@ export function house(ctx,x,z,w,d,yaw=0,key=null,i=0,two=true,alt=null){
     if(two)b.box(0,2.889,0,w+.095,.17,d+.127,cedar,WOOD);
     gable(b,w+.044,d,h,1.08*lift,plaster);
     roof(b,w+.76,d+1.22,h,lift,.071,roofs[i%5]);
+    for(let side of [-1,1])b.group(0,0,0,side<0?PI:0,()=>{
+      eaveDetail(b,w+.72,h,d/2+.602,i);
+      if(side>0&&two&&code%3===1){
+        const n=Math.max(3,Math.round(w/2.16));
+        if(i%3!==1)washcloth(b,((code%2)-.5)*(w-.36)/n,4.497,d/2+.521,code);
+      }
+    });
     for(let s of [-1,1]){
       for(let t of [-1,1])b.box(s*(w/2-.041),h*.5,t*(d/2-.024),.18,h,.163,frame,BARK);
       b.group(s*(w/2+.018),0,0,s*PI/2,()=>{
@@ -100,6 +108,18 @@ export function house(ctx,x,z,w,d,yaw=0,key=null,i=0,two=true,alt=null){
         if(two)windowGrid(b,-.22,4.47,.05,d*.343,1.022,4,3,i%3===0);
         b.box(0,2.419,.164,d*.657,.116,.396,cedar,WOOD);
         const k=code+s+3;
+        if(k%4===0||k%4===3)sill(b,.141,1.219,.139,Math.min(d*.378,1.59),k);
+        if(k%3===2){
+          const edge=.354*d;
+          for(let r of [-1,1])b.box(edge+r*.164,1.527,.068,.042,2.013,.059,cedar,BARK);
+          for(let j=0;j<6;j++)b.box(edge,.624+j*.361,.088,.505,.032,.046,light,WOOD);
+          climber(b,edge-.096,2.45,.116,1.759,k);
+        }
+        if(k%5===0)rainChain(b,d*.417,.177,h-.124,k);
+        if(two&&k%3===0){
+          b.box(-.22,3.87,.146,d*.437,.074,.243,cedar,WOOD);
+          washcloth(b,-.226,3.867,.269,k);
+        }
         if(k%3===1)sudare(b,.141,2.379,.207,d*.457,.53+.16*(k%4),k);
         if(k%3!==2){
           b.box(0,.841,.081,d-.15,.073,.1,frame,WOOD);
@@ -119,13 +139,20 @@ export function house(ctx,x,z,w,d,yaw=0,key=null,i=0,two=true,alt=null){
       for(let j of [-1,1]){
         b.box(j*w*.104,1.503,.083,.137,2.119,.117,frame,BARK);
         const k=code+j+2;
+        if(k%3!==1)sill(b,j*w*.231,1.099,.17,1.173,k);
+        if(k%4===1)climber(b,j*w*.117,2.579,.166,1.184,k,false);
+        if(k%5===2)panel(b,0,1.687,.103,.468,.751,'summerPost'+k%3,.092);
         if(k%3!==0){
           b.box(j*w*.231,2.43,.215,1.924,.094,.476,frame,WOOD);
           b.box(j*w*.231,2.481,.226,2.044,.064,.514,roofs[k%5],TILE);
           if(k%2===0)sudare(b,j*w*.231,2.394,.2,1.537,.474+.081*(k%6),k);
         }
-        if(two&&k%2===1)balustrade(b,j*w*.286,3.587,.346,1.847,.593,12,light);
+        if(two&&k%2===1){
+          balustrade(b,j*w*.286,3.587,.346,1.847,.593,12,light);
+          if(k%3===1)washcloth(b,j*w*.286,4.176,.403,k);
+        }
       }
+      if(code%2)rainChain(b,-w*.409,.185,h-.141,code);
       b.post(w*.393,h*.5,.136,.059,h,0x354343,METAL,8);
       for(let a of [.61,2.31,h-.184])b.post(w*.393,a,.136,.077,.064,bronze,METAL,7);
     });
@@ -158,6 +185,8 @@ export function courtyardBack(ctx){
           windowGrid(b,.27,4.442,.067,1.278,1.063,4,3,false);
           b.box(0,2.58,.217,2.62,.124,.471,frame,WOOD);
           b.post(1.219,2.854,.148,.066,5.687,bronze,METAL,7);
+          sill(b,-.291,1.196,.154,1.384,7+sign);
+          climber(b,-1.203,2.613,.107,1.725,s+7);
           panel(b,.635,1.253,.203,.46,.668,'summerPost'+(west?2:0),.17);
         });
       }

@@ -8,7 +8,11 @@
 
 ## 走进水里
 
-开场会自动向前走。拖动画面或按移动键就能接手。轻点水面听水声，长按投食。点汽水机选择饮料，再点出货口的瓶子开盖。
+开场用 14 秒穿过两道木门，随后继续走到第二座小院。拖动画面或按移动键可以随时接手。镜头会平稳回正。轻点水面拨水，长按投食。点汽水机选择饮料，再点出货口的瓶子开盖。
+
+打开**水巷图**，点选 22 处地名或圆点。选择「沿水漫步」会从脚下出发，沿虚线走到目的地。选择「直接到达」可跳到该处。漫步时可以暂停、换目的地或自己走。
+
+[从书店走到睡莲池](https://fl385.github.io/mizu-no-niwa/?place=books&walk=lotus&look=summer)　[竹林](https://fl385.github.io/mizu-no-niwa/?place=forest&look=summer)　[晚霞下的茶房](https://fl385.github.io/mizu-no-niwa/?place=tea&time=dusk&look=summer)　[夜里的灯市](https://fl385.github.io/mizu-no-niwa/?place=market&time=night&look=summer)
 
 **手机和平板**　左半边拖动行走，右半边拖动环顾，同侧双指捏合缩放。轻点画面后，右下角的纸船会短暂出现。点纸船可打开滤镜、声音、水巷图和拍照等选项。
 
@@ -17,14 +21,16 @@
 | 操作 | 快捷键 |
 | --- | --- |
 | 点击视野中心的物件、投食 | `E`、`G` |
-| 水巷图、开场播放或暂停 | `M`、`T` |
+| 水巷图、漫步播放或暂停 | `M`、`T` |
 | 切换滤镜、切换时刻 | `K`、`N` |
 | 方形画幅、全屏、拍照 | `V`、`F`、`X` |
 | 声音、鼠标锁定、隐藏界面 | `B`、`L`、`P` |
 
-滤镜面板可预览原色、夏日胶片、旧磁带和蓝调。拖动滑杆调整浓度，按住对比按钮可查看原色。拍照保存当前画幅的 PNG，画面中不含操作面板。
+首次打开默认使用 62% 的夏日胶片。Lo-Fi 面板可预览原色、夏日胶片、旧磁带和蓝调。拖动滑杆调整浓度，按住对比按钮可查看原色。拍照会保存当前画幅的 PNG，画面中不含操作面板。
 
-<p><img src="media/bookshop.webp" width="49%" alt="午后书店檐下的橘猫和风铃"> <img src="media/lanterns.webp" width="49%" alt="暮色里灯笼亮起的水廊"></p>
+浏览器会记住滤镜、画幅和开场漫步等设置。系统启用「减少动态效果」时，首次进入会停在原地，可手动开始漫步。
+
+<p><img src="media/bookshop.webp" width="49%" alt="午后书店檐下的橘猫和风铃"> <img src="media/lanterns.webp" width="49%" alt="夜里灯笼亮起的水廊"></p>
 
 ## 离线运行和开发
 
@@ -39,6 +45,7 @@ npm run build
 ```
 
 - `src/route.js` 和 `src/path.js` 控制开场路径、取景与自由行走。
+- `src/map.js`、`src/trail.js` 和 `src/walk.js` 处理地图选点、沿水寻路和碰撞。链接中的 `place` 和 `walk` 可使用 `src/land.js` 内的地点编号。`time` 支持 `day`、`dusk`、`night`。
 - `src/pond.js` 和 `src/town.js` 管理庭院、水巷和物件互动。
 - `src/optics.js`、`src/renderer.js` 和 `src/film.js` 负责水面、光照、倒影和滤镜。
 - `tests/` 检查路径连通性、视角、碰撞及物件交互。

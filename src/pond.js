@@ -1,15 +1,16 @@
 import {T,PI,TAU,S,C,H,L,rand,assemble,add,lerp,vec,clamp,mod,proximity,approach,GLASS,STONE,METAL} from './core.js';
 import {pool,gate,cables,eastAndWest,daruma,sunkenSteps} from './architecture.js';
 import {sacredTree} from './plants.js';
-import {stoneIsland,mailbox,vending,bottle,postSpot,catSpot,vend,itemAt,dispense,capColor} from './island.js';
+import {stoneIsland,mailbox,vending,bottle,postSpot,catSpot,coolerSpot,vend,itemAt,dispense,capColor} from './island.js';
 import {candyShop,laundry,paperWheel} from './shop.js';
 import {makeCat,koi} from './animals.js';
+import {poolCurrents} from './swim.js';
 import {duck,boat,beachBall,watermelon,bell,butterfly} from './toys.js';
 
 export const TRACK=14;
 export const solids=[
   // x, z, half width, half depth, top, optional bottom.
-  [0,0,1.554,1.62,.33],[1.693,-.064,.152,.642,.126],
+  [0,0,1.554,1.62,.33],[1.717,-.06,.199,.691,.1525],
   [0,.777,.566,.387,2.4],[-.35,-.544,.46,.46,4.085],
   [postSpot[0],postSpot[2],.31,.31,1.8],
   [-3.613,-H,1.997,.235,3.2],[3.613,-H,1.997,.235,3.2],
@@ -17,15 +18,19 @@ export const solids=[
   [-1.734,-7.21,.201,.85,3.22],[1.734,-7.21,.201,.85,3.22],
   [-6.72,0,1.99,6.4,6.1],[6.72,0,1.85,6.4,6.1],
   [-1.734,5.59,.161,.853,3.22],[1.734,5.59,.161,.853,3.22],
-  [-3.927,-3.878,.167,.167,6.68],
+  [-3.927,-3.878,.167,.167,6.68],[4.755,-2.639,.124,.614,2.713],
   ...[-4.67,.51,4.63].map(x=>[-4.254,-x,.302,.784,.268]),
-  [-4.011,-5.198,.669,.813,.98],[-2.575,-5.844,.426,.435,.96],
+  [-4.011,-5.198,.669,.813,.98],[-2.575,-5.844,.445,.478,.96],
   [2.896,4.919,.162,.307,2.76],[4.26,-1.792,.358,.372,1.21],[4.066,-5.932,.371,.303,1.16],
   [4.637,1.538,.192,2.526,.44],[4.051,4.073,.302,.391,1.179],
   [-4.027,4.257,.49,.45,1.51],[4.64,4.815,.491,.442,1.454],
   ...[[3.886,-1.708],[-4.2,.34],[-4.42,1.94],[4.22,5.57]].map(([x,z])=>[x,z,.182,.199,.574]),
   [2.212,-2.978,.056,.058,2.65],[4.827,-4.182,.047,.046,2.69],
-  ...Array.from({length:13},(_,i)=>[2.311+i*.192,-3.025-i*.089,.115,.058,2.53,i<3||i>8?1.399:.974])
+  // The hem of the wet towel billows farther out than its pole.
+  ...Array.from({length:13},(_,i)=>{
+    const towel=i>=3&&i<=9;
+    return [2.311+i*.192,-3.025-i*.089+(towel?.055:.027),.115,towel?.152:.1,2.53,towel?.974:1.399];
+  })
 ];
 
 export function pushOut(v,r=.2,swimmer=false){
@@ -83,11 +88,11 @@ export function makePond(app,audio){
   const chime=model(bell,live,'wind-bell');chime.position.set(4.608,2.369,1.918);chime.rotation.y=-1.05;
   let blown=-9,vendAt=-12,returnAt=-8,letterAt=-9,nextBell=12.4,lastFood=-6,waterTime=0;
   // The ice pail contains three independently pivoted glass bottles.
-  const ice=new T.Group();ice.position.set(1.212,.326,.226);ice.rotation.y=.62;shadowed.add(ice);
-  const chilled=[1,3,0].map((flavour,i)=>{
+  const ice=new T.Group();ice.position.set(...coolerSpot);ice.rotation.y=.62;shadowed.add(ice);
+  const chilled=[1,0,0].map((flavour,i)=>{
     const glass=model(b=>bottle(b,flavour,1.28),ice,'chilled-'+i);
     const angle=i*TAU/3;
-    glass.position.set(.067*S(angle),.134,.075*C(angle));
+    glass.position.set(.067*S(angle),.182,.075*C(angle));
     glass.rotation.set(.226,angle,0,'YXZ');
     return glass;
   });
@@ -163,15 +168,16 @@ export function makePond(app,audio){
   }
   // Boats and toys share the same buoyancy, drag and impulse response.
   let floats=[
-    [duck,'duck',-1.376,4.074,.15,.027,.62],
-    [beachBall,'ball',4.124,.958,.259,.088,-.52],
-    [boat,'boat',1.052,-5.409,.197,.017,-.266],
+    [duck,'duck',-1.965,3.476,.15,.027,.63],
+    [beachBall,'ball',4.157,.852,.259,.088,.091],
+    [boat,'boat',1.014,-5.406,.197,.017,-.344],
     [watermelon,'melon',2.966,-2.638,.312,.015,-.549]
   ].map(([draw,name,x,z,r,h,yaw],i)=>{
-    const o=model(draw,live,name);o.position.set(x,h,z);if(name==="boat"||name==="duck")o.scale.setScalar(.881);
+    const o=model(draw,live,name);o.position.set(x,h,z);if(name==="boat"||name==="duck")o.scale.setScalar(name==="boat"?.91:.975);
     return {o,name,x,z,r,h,yaw,vx:0,vz:0,vrot:0,tilt:0,phase:i*1.37,next:rand(1.2,4)};
   });
   const swimmers=[];
+  const currents=poolCurrents(solids,pushOut);
   const lanes=[
     [0,2.74,.623,3.284,.056,1.024],[1,3.27,.42,3.271,-.155,.992],
     [2,3.219,.634,3.216,2.428,.768],[3,2.991,.861,3.369,2.143,.76],
@@ -182,10 +188,10 @@ export function makePond(app,audio){
   // The two koi pass the shaded step together, then turn separately.
   // Waypoints are at one-second intervals, with a periodic cubic tangent.
   const eastRoutes=[
-    [[3.22,-2.82],[3.51,-1.41],[3.48,.015],[3.312,1.47],[3.05,2.89],[2.53,2.975],[2.122,1.904],
-     [1.967,1.348],[2.031,.916],[2.162,.26],[2.368,-.927],[2.479,-2.321],[2.724,-3.269],[2.983,-3.553]],
-    [[3.743,-2.417],[3.87,-1.369],[3.879,.044],[3.714,1.51],[3.521,2.918],[3.061,3.664],[2.85,3.156],
-     [2.913,2.107],[2.997,1.369],[3.063,.28],[3.215,-1.093],[3.251,-2.317],[3.415,-3.018],[3.627,-3.133]]
+    [[3.074,-2.82],[3.016,-1.41],[3.196,.015],[3.232,1.47],[3.05,2.89],[2.53,2.975],[2.064,1.937],
+     [2.055,1.475],[2.103,.968],[2.239,.349],[2.388,-.791],[2.479,-2.321],[2.724,-3.269],[2.983,-3.553]],
+    [[3.498,-2.417],[3.484,-1.369],[3.718,.044],[3.714,1.51],[3.521,2.918],[3.061,3.664],[2.817,3.227],
+     [2.787,2.142],[3.012,1.486],[3.275,.531],[3.398,-1.087],[3.251,-2.317],[3.415,-3.018],[3.627,-3.133]]
   ];
   const pattern=(i,t)=>{
     if(i<2){
@@ -251,7 +257,7 @@ export function makePond(app,audio){
       }
     }else if(which==='ice'){
       if(t-iceAt>.44){
-        iceAt=t;lifted=(lifted+1)%3;audio.ice(panAt(1.21,.23));
+        iceAt=t;lifted=(lifted+1)%3;audio.ice(panAt(coolerSpot[0],coolerSpot[2]));
       }
     }else if(which==='capsule'){
       if(t-crankAt>1.34){
@@ -287,7 +293,7 @@ export function makePond(app,audio){
       if(d<nearest){nearest=d;obj=name;}
     };
     for(let f of floats)check(f.name,f.o.position.toArray(),f.r+.113);
-    check('ice',[1.212,.563,.226],.255,4.76);
+    check('ice',[coolerSpot[0],.612,coolerSpot[2]],.261,4.76);
     check('daruma',[-4.86,.542,1.56],.336);
     check('cat',[catSpot[0],1.198,catSpot[2]],.422);
     if(soda.visible&&waterTime-vendAt>.72){
@@ -369,7 +375,7 @@ export function makePond(app,audio){
     const liftTime=t-iceAt;
     for(let i=0;i<chilled.length;i++){
       let o=chilled[i],lift=i===lifted?S(Math.PI*clamp(liftTime/1.48))**1.6:0;
-      o.position.y=.134+.199*lift+.007*S(liftTime*13+i)*Math.exp(-3*liftTime);
+      o.position.y=.182+.199*lift+.007*S(liftTime*13+i)*Math.exp(-3*liftTime);
       o.rotation.x=.226-.29*lift+.135*S(liftTime*16+i)*Math.exp(-1.991*liftTime);
       o.rotation.z=lift*.29;
     }
@@ -535,6 +541,7 @@ export function makePond(app,audio){
           }
         }
       }
+      currents.steer(f,seek);
       let pd=proximity(cp.x,cp.z,p.x,p.z);
       if(walking>.2&&pd<.724&&!feeding){
         f.away.set(p.x-cp.x,0,(p.z-cp.z)).normalize();f.startle=Math.max(f.startle,.742);
@@ -563,6 +570,7 @@ export function makePond(app,audio){
       f.o.rotation.set(.049*C(t*1.134+i),f.turn,clamp(err*.23,-.237,.247),'YXZ');
       pushOut(p,.125,true);
     }
+    currents.separate(swimmers,dt);
   }
   const startFloats=floats.map(f=>({yaw:f.yaw,next:f.next}));
   const startFish=swimmers.map(f=>({position:f.o.position.clone(),turn:f.turn}));

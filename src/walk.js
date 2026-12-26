@@ -54,6 +54,38 @@ export function walkMesh(){
         (!Number.isFinite(current)||abs(current-surface.y)<.42)&&
         !constrain({x,z},r,surface.y,true);
   }
+  // Continuous clearance for a moving disc. In a wall's local axes
+  // the expanded obstacle is two strips and four round corner caps.
+  // The one-unit bin padding covers the radius plus the half sample step.
+  let sweep=0;
+  function passage(a,b,r=radius){
+    if(!inBounds(a.x,a.z)||!inBounds(b.x,b.z))return false;
+    const dx=b.x-a.x,dz=b.z-a.z,len2=dx*dx+dz*dz;
+    const count=max(1,Math.ceil(Math.sqrt(len2)/.6)),r2=r*r-1.e-9;
+    const stamp=++sweep;
+    for(let j=0;j<=count;j++){
+      for(const o of cell(a.x+dx*j/count,a.z+dz*j/count)){
+        if(o.sweep===stamp||o.top<=.16||o.bottom>1.69)continue;
+        o.sweep=stamp;
+        const x=a.x-o.x,z=a.z-o.z;
+        const u=x*o.c-z*o.s,v=x*o.s+z*o.c;
+        const du=dx*o.c-dz*o.s,dv=dx*o.s+dz*o.c;
+        const mu=abs(u+.5*du)-.5*abs(du)-o.w;
+        const mv=abs(v+.5*dv)-.5*abs(dv)-o.d;
+        if(mu>=r||mv>=r)continue;
+        const cross=abs(u*dv-v*du);
+        const span=o.w*abs(dv)+o.d*abs(du);
+        if(mu<=0&&mv<=0&&cross<=span)return false;
+        const near=(x,z)=>max(0,abs(x)-o.w)**2+max(0,abs(z)-o.d)**2<r2;
+        if(near(u,v)||near(u+du,v+dv))return false;
+        if(len2>1.e-12)for(let i=-1;i<=1;i+=2)for(let k=-1;k<=1;k+=2){
+          const x=i*o.w-u,z=k*o.d-v,t=clamp((x*du+z*dv)/len2);
+          if((x-du*t)**2+(z-dv*t)**2<r2)return false;
+        }
+      }
+    }
+    return true;
+  }
   function tryMove(pos,x,z,base,r){
     const q={x,z};
     let floor0=floor(x,z,base.y);
@@ -61,7 +93,7 @@ export function walkMesh(){
     const f=floor(q.x,q.z,base.y);
     // Limit the correction at thin walls and inside corners.
     if(!inBounds(q.x,q.z)||
-      (q.x-pos.x)**2+(q.z-pos.z)**2>.09||constrain(q,r-.001,f.y,true))return null;
+      (q.x-pos.x)**2+(q.z-pos.z)**2>.09||constrain(q,r,f.y,true))return null;
     pos.x=q.x;pos.z=q.z;return f;
   }
   function move(pos,dx,dz,base=floor(pos.x,pos.z),r=radius){
@@ -94,6 +126,6 @@ export function walkMesh(){
     }
     return false;
   }
-  return {walls,wall,floor,move,blocked,traversable,
+  return {walls,wall,floor,move,blocked,traversable,passage,
     hit(x,z,base=floor(x,z),r=radius){return constrain({x,z},r,base.y,true);}};
 }

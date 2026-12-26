@@ -4,8 +4,11 @@ export const hours=['晴昼','晚霞','星夜'];
 export function fieldOfView(aspect,preference=1){
   // An upright phone needs additional headroom, but using the full desktop
   // horizontal span vertically creates extreme stretching at both ends.
-  const v=aspect<1?71.5+9*smooth((1-aspect)*1.8):71.5-6.7*smooth((aspect-1)*1.12);
-  return Math.min(v*preference,360/PI*Math.atan(Math.tan(49.6*PI/180)*preference/aspect));
+  const v=aspect<1?75.65+5.1*smooth((1-aspect)*1.8):75.65-10.36*smooth((aspect-1)*1.12);
+  // Ease the horizontal limit on cinema displays and landscape phones.
+  // The shallow vertical field at 32:9 would otherwise hide the water.
+  const span=Math.tan(49.6*PI/180)+.334*clamp(aspect-1.83,0,1.9);
+  return Math.min(v*preference,360/PI*Math.atan(span*preference/aspect));
 }
 export function lighting(software){
   const lightCanvas=document.createElement('canvas');
@@ -17,7 +20,7 @@ export function lighting(software){
   ctx.scale(scale,scale);ctx.translate(88,88);
   const lamps=new T.CanvasTexture(lightCanvas);
   lamps.flipY=false;
-  const sun=vec(-.145,.781,-.604).normalize();
+  const sun=vec(-.121,.742,-.659).normalize();
   const west=vec(.66,.302,.688).normalize(),moon=vec(.354,.487,-.797).normalize();
   const midday=sun.clone();
   let target=0,blend=0,start=0,elapsed=0,ease=1,transition=2.45;

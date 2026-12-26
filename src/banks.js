@@ -2,6 +2,7 @@ import {PI,TAU,S,C,rand,pick,col,WOOD,BARK,LEAF,STONE,METAL,GLASS,TILE,PLASTER} 
 import {cedar,frame,light,plaster,bronze,mount,roof,roofs,lantern,lanternPost,windowGrid,balustrade,pillar,panel} from './joinery.js';
 import {bush,treeModel,cedar as conifer,bamboo,rockDesign} from './coast.js';
 import {iris,hydrangea,pot,shoots} from './plants.js';
+import {climber,sprig} from './veranda.js';
 
 export const reverse=PI,west=-PI/2,east=PI/2;
 const stones=[0x817960,0x78725f,0x9d9684,0x8b826e,0x6e725b,0xa19e83,0x7e7c68];
@@ -50,6 +51,12 @@ function wallPiece(b,style){
       b.tube([a,y+.056,.414],[a,y+.056,.473],.078,.079,0x374971,TILE,7);
       b.panel(a,y+.056,.474,.134,.134,'tileEnd',.042);
     }
+    if(style===2||style===0||style===4){
+      const edge=style===2?1.137:-.995;
+      for(let s of [-1,1])b.box(edge+s*.183,(y+.548)*.5,.192,.037,y-.538,.047,cedar,BARK);
+      for(let k=0;k<5;k++)b.box(edge,.731+(y-.883)*k/5,.213,.472,.029,.033,0x9e7d52,WOOD);
+      climber(b,edge-.095,y+.049,.239,y-.543,style+3);
+    }
     if(style===1){
       b.tube([0,1.689,.152],[0,1.689,.24],.588,.588,frame,WOOD,20);
       b.glow(-1.62,()=>b.tube([0,1.689,.235],[0,1.689,.274],.494,.494,0xffc675,GLASS,18));
@@ -61,6 +68,13 @@ function wallPiece(b,style){
     }
   });
   b.box(0,y+.346,0,3.003,.18,.244,0x283959,TILE);
+  for(let s of [-1,1]){
+    for(let j=0;j<=3;j++){
+      const x=1.208*C(style*8.62+j*1.117+4.88*s);
+      sprig(b,x,.038,s*.292,.102+.037*S(j*2.78),style*13+j,true);
+      if(!b.compact)sprig(b,x+.109,-.281,s*.356,.157+.041*S(j*2.78),style*7+j);
+    }
+  }
 }
 function vine(b){
   for(let k=0;k<5;k++){
@@ -89,9 +103,15 @@ export function banks(ctx){
       const [cx,cz]=mount(px,pz,a,w*(i+.5-n/2),0);
       place('fence'+style,b=>wallPiece(b,style),cx,0,cz,[(w+.014)/3,1,1],a,63);
       if(style===1)ctx.addLight(cx,cz,3.33,.53);
+      const marker=Math.abs(Math.round(8*cx-13*cz));
+      if(marker%3===0&&style!==2)for(let side of [-1,1]){
+        const [mx,mz]=mount(cx,cz,a,.724,side*.332);
+        const k=marker%2;
+        place('flowers-over-wall'+k,b=>climber(b,0,0,0,k?.826:1.567,k+56),mx,style===4?1.822:2.914,mz,.984,side>0?a:a+PI,34);
+      }
       if(green||i%4===2)for(let side of [-1,1]){
-        const [sx,sz]=mount(cx,cz,a,rand(-.741,.741),side*.39);
-        place('wall-ivy',vine,sx,style===4?1.795:style===2?2.317:2.834,sz,rand(.7,1.44),side>0?a:a+PI,26,false);
+        const [sx,sz]=mount(cx,cz,a,rand(-.741,.741),side*.369);
+        place('wall-ivy',vine,sx,style===4?1.795:style===2?2.317:2.834,sz,rand(.7,1.217),side>0?a:a+PI,26,false);
       }
     }
   }

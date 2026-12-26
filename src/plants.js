@@ -75,24 +75,24 @@ export function weeds(b,x,z,k=1){
   }
 }
 function leaves(b,x,y,z,r) {
-  let p=[0x568b19,0x86b11b,0x78ac18,0x71a41d,0x58851a,0x97bf1a,0x619c20,0x8cc22a];
+  let p=[0x43751a,0x84b21b,0x6aa91a,0x5daa1b,0x457317,0x9dcc1a,0x578c1b,0x91c728];
   for(let j=0;j<43;j++){
     let a=j*2.4,h=rand(-.94,1),rad=Math.sqrt(1-h*h)*rand(.5,1)*r;
     let X=x+S(a)*rad,Y=y+h*r*.866,Z=z+C(a)*rad;
-    let size=r*rand(.138,.401);
+    let size=r*rand(.132,.355);
     let color=col(pick(p),.89+h*.18+rand(-.14,.12));
     b.sway(1.08+h*.42,()=>{
       b.group(X,Y,Z,rand(-.57,.57),()=>{
-        b.box(0,0,0,size,size*rand(.7,1.18),size*rand(.75,1.4),color,LEAF);
+        b.box(0,0,0,size,size*rand(.59,1.19),size*rand(.61,1.32),color,LEAF);
       },rand(-.26,.26),rand(-.38,.38));
     });
   }
   for(let j=0;j<23;j++){
     let a=rand(0,TAU),dist=r*rand(.79,1.19);
     let X=x+S(a)*dist,Z=z+C(a)*dist,Y=y+rand(-.65,.39)*r;
-    const sz=rand(.062,.152);
+    const sz=rand(.079,.169);
     b.sway(1.47,()=>b.group(X,Y,Z,a,()=>{
-      b.box(0,0,0,sz,.026,sz*1.57,col(pick(p),1.22),LEAF);
+      b.box(0,0,0,sz,.022,sz*1.69,col(pick(p),1.22),LEAF);
     },rand(-1.52,1.05),rand(-.72,.85)));
   }
 }
@@ -129,10 +129,10 @@ export function sacredTree(b) {
       [1.018,4.357,-.624,.526],[-.851,3.671,-.955,.613]
     ];
     for(let [x,y,z,r] of branches){
-      z-=.281+.106*(y-3.24);x*=.89;y-=Math.max(0,y-2.389)*.235;r*=.926;
+      z-=.281+.106*(y-3.24);x*=.892;y-=Math.max(0,y-2.389)*.264;r*=.917;
       let t=[-.08,y*.556,-.054],a=[x*.858,y*.777,z*.792],q=[x,y,z],color=pick(wood);
-      b.tube(t,a,.076,.052,color,BARK,6);
-      b.tube(a,q,.054,.031,color,BARK,6);
+      b.tube(t,a,.062,.043,col(color,.798),BARK,6);
+      b.tube(a,q,.045,.026,col(color,.814),BARK,6);
       b.tube(lerp(a,q,.4),[x-.38,y-.07,z+.32],.049,.019,color,BARK,5);
       leaves(b,x,y,z,r);
     }
@@ -140,13 +140,13 @@ export function sacredTree(b) {
     let r=.399;
     for(let j=0;j<48;j++){
       let a=j*TAU/48;
-      b.group(r*S(a),1.465+.032*S(2*a),r*C(a),a,()=>{
+      b.group(r*S(a),1.335+.032*S(2*a),r*C(a),a,()=>{
         b.box(0,0,0,.064,.123,.095,pick([0xe4be6c,0xe0b663,0xcfa55b,0xffd67d]),BARK);
       },0,-.40);
     }
     for(let j=0;j<8;j++){
       let a=j*TAU/8+.21;
-      b.group((r+.06)*S(a),1.423+.032*S(2*a),(r+.06)*C(a),a,()=>{
+      b.group((r+.06)*S(a),1.292+.032*S(2*a),(r+.06)*C(a),a,()=>{
         b.sway(.48,()=>{
           for(let i=0;i<4;i++)b.group(i%2?.025:-.025,-i*.087,0,0,()=>b.box(0,0,0,.096,.112,.009,i%2?0xfffce2:0xe4d9bd,CLOTH),0,i%2?-.28:.07);
         });

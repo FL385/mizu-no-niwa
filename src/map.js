@@ -1,6 +1,56 @@
+import {places} from './land.js';
+
+const names={
+  niwa:'水の庭',soda:'汽水机',cat:'三花猫',ice:'北门',mill:'水车',garden:'石庭',bath:'汤屋',
+  books:'书店',forest:'竹林',lotus:'睡莲',lily:'缘廊',tea:'茶房',rain:'雨棚',
+  fish:'金鱼铺',light:'水巷',sun:'向日葵',market:'灯市',shade:'凉亭',
+  stream:'夏云',west:'西岸',east:'朝颜',south:'月见'
+};
+// Type is offset onto roofs to leave the canals, walking line and pins clear.
+const labels={
+  niwa:[-6.37,14.13],soda:[7.58,4.27],cat:[-4.93,-1.62],ice:[-5.5,-9.6],
+  mill:[-32.6,-34.39],garden:[1,-41.17],bath:[26.37,-41.1],
+  books:[-20.4,2.65],forest:[-37,-14.5],lotus:[-30.2,6.36],
+  lily:[-43.69,10.2],tea:[-31,37.69],rain:[-17.46,10.7],
+  fish:[34.82,-9.8],light:[16.76,1.3],sun:[31.12,20.4],
+  market:[2.2,34.2],shade:[7.1,15.33],stream:[39.74,40.1],
+  west:[-43.2,-44.6],east:[39.3,-32.9],south:[-.1,46.4]
+};
+
+export function travelMap(canvas,scene,nav,visit){
+  const $=id=>document.getElementById(id);
+  const selector=$('destination');
+  let plan=null;
+  for(const {id} of places)selector.add(new Option(names[id],id));
+  function show(id){
+    selector.value=id;
+    plan=nav.plan(id);
+    sketch(canvas,scene,nav.position,plan);
+    $('arrive').disabled=!id;$('stroll').disabled=!plan;
+    $('mapNote').textContent=plan?'约 '+Math.max(1,Math.round(plan.duration))+' 秒　拖动可接手':
+      id?'此处无法起步，可直接到达':'点选地名或圆点';
+  }
+  canvas.addEventListener('click',e=>{
+    const box=canvas.getBoundingClientRect();
+    const x=(e.clientX-box.left)/box.width*106-53,z=(e.clientY-box.top)/box.height*106-53;
+    let best=Infinity,closest='';
+    for(const p of places){
+      const [u,v]=labels[p.id];
+      const dx=Math.max(0,Math.abs(u-x)-1.64*names[p.id].length);
+      const cost=Math.min(Math.hypot(x-p.x,z-p.z),Math.hypot(dx,v-z)+.46);
+      if(cost<best){best=cost;closest=p.id;}
+    }
+    if(best<7.5)show(closest);
+  });
+  selector.onchange=()=>show(selector.value);
+  $('stroll').onclick=()=>{if(plan)visit(()=>nav.depart(plan));};
+  $('arrive').onclick=()=>{if(selector.value)visit(()=>nav.jump(selector.value));};
+  return ()=>show(nav.outing?.goal.id||'');
+}
+
 // The plan is drawn from the same walls as the world. Open galleries have
 // dashed outlines so a covered lane is easy to distinguish from a roof.
-export function sketch(canvas,scene,pose){
+function sketch(canvas,scene,pose,plan){
   const g=canvas.getContext('2d'),size=canvas.width,scale=size/106;
   g.setTransform(scale,0,0,scale,size/2,size/2);
   g.clearRect(-53,-53,106,106);
@@ -51,18 +101,35 @@ export function sketch(canvas,scene,pose){
   dot(-.32,-.565,1.274,'#8aaf56');
   for(let i=0;i<5;i++)dot(-32+Math.sin(i*2.38)*3,6+Math.cos(i*2.38)*2,.75,'#75964c');
   const ink='#173f47';
-  function label(text,x,z){
+  function label(text,x,z,selected=false){
     // Rasterize glyphs at the full resolution of the drawing, including
     // on phones where a world unit maps to only two or three CSS pixels.
     g.save();g.resetTransform();
     const u=(x+53)*scale,v=(z+53)*scale;
-    const fontSize=Math.round(scale*(text==='北'?3.27:3.79));
-    g.font='600 '+fontSize+'px "Songti SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
-    g.textAlign='center';g.textBaseline='middle';g.lineWidth=scale*.91;
-    g.strokeStyle='#fff6d7';g.fillStyle=text==='水の庭'?'#71352a':ink;
+    const fontSize=Math.round(scale*(text==='北'?3.16:selected?3.86:3.58));
+    g.font='550 '+fontSize+'px "Songti SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+    g.textAlign='center';g.textBaseline='middle';g.lineWidth=scale*.735;
+    g.strokeStyle='#fff6d7';g.fillStyle=selected?'#a93522':text==='水の庭'?'#71352a':ink;
     g.strokeText(text,u,v);g.fillText(text,u,v);g.restore();
   }
-  for(let q of [['水の庭',0,.23],['水车',-34,-34],['睡莲',-32,6],['汤屋',27,-41.75],['书店',-20,-1],['茶房',-31,38],['金鱼',36,-9],['冰室',-8,-18],['向日葵',31,20.5],['风车',-13.5,32.3],['竹林',-37,-14]])label(...q);
+  if(plan){
+    line(plan.line,1.106,'#fcf1d6');
+    g.setLineDash([1.02,.771]);line(plan.line,.63,'#b7452c');g.setLineDash([]);
+  }
+  for(const p of places){
+    const [x,z]=labels[p.id];
+    const active=p.id===plan?.goal.id;
+    const u=p.x-x,v=p.z-z;
+    const t=Math.max(0,Math.min(1,1.95*names[p.id].length/Math.max(.01,Math.abs(u)),2.17/Math.max(.01,Math.abs(v))));
+    if(t<.83)line([[x+u*t,z+v*t],[p.x,p.z]],.209,active?'#953822':'#1559599e');
+  }
+  for(const p of places){
+    const current=p.id===plan?.goal.id;
+    if(current)dot(p.x,p.z,2.13,'#b74328');
+    dot(p.x,p.z,1.228,'#fff9dd');
+    dot(p.x,p.z,.828,current?'#c4492a':'#17645c');
+    label(names[p.id],...labels[p.id],current);
+  }
   label('北',44,-44);line([[44,-50],[42.965,-46],[44,-46.73],[45.03,-46]],.1,ink,ink);
   for(let i=0;i<21000;i++)dot(104*roll()-52,104*roll()-52,.093*roll(),i%4?'#5d655428':'#fbf3d438');
   g.save();g.translate(pose.x,pose.z);g.rotate(pose.yaw);g.scale(1.18,1.18);

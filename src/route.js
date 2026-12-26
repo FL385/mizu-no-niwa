@@ -1,6 +1,5 @@
-import {PI,TAU,mod,clamp} from './core.js';
+import {PI,clamp} from './core.js';
 import {eyeHeight} from './walk.js';
-export const turn=(from,to)=>mod(to-from+PI,TAU)-PI;
 export function arrival(p,physics){
   const base=physics.floor(p.x,p.z);
   const y=base.y+eyeHeight(base);
@@ -9,82 +8,108 @@ export function arrival(p,physics){
   return {x:p.x,y,z:p.z,yaw,pitch,roll:0};
 }
 
-// Walk the same geometry as a visitor. The first few metres stay low in the
-// water. Each key sets position, gaze in degrees and optional travel time.
-// The eye never rolls. The walk can be interrupted at every sample.
-const itinerary=[
-  ['水之庭',[
-    [1.202,10.019,-.2,-1.7,0,1.114],[1.063,9.549,1.3,-2.8,.66,1.078],
-    [.863,8.928,2.9,-7.6,.631,1.041],[.686,8.337,3.2,-12.2,.617,1.017],
-    [.547,7.864,.4,-16.8,.534,1.019],[.431,7.335,-3.6,-14.6,.578,1.033],
-    [.36,6.74,-6.6,-10.6,.578,1.046],[.352,6.277,-5.3,-8.7,.465,1.041],
-    [.444,5.632,5.2,-5.1,.682,1.024],[.726,5.087,18.2,-4.5,.659,.986],
-    [1.014,4.493,28.4,-6.3,.626,.964],[1.24,3.918,31.3,-10.7,.605,.947],
-    [1.53,3.41,23,-15.6,.656,.942],[1.703,3.003,13.5,-19.7,.537,.965],
-    [1.937,2.531,1.8,-24,.671,1.005],[2.112,2.13,-10,-25.8,.625,1.067],
-    [2.254,1.731,-22,-23.1,.568,1.137],[2.369,1.361,-31.1,-18.5,.496,1.188],
-    [2.447,.973,-36.4,-13.6,.476,1.209],[2.487,.429,-39.9,-5.3,.651,1.225],
-    [2.485,-.021,-41.8,2.4,.527,1.24],[2.419,-.53,-45.7,8.8,.614,1.251],
-    [2.283,-1.08,-39.4,14.6,.427,1.258],[2.039,-1.598,-24.3,18.4,.423,1.214],
-    [1.77,-2.119,-12.2,13.1,.398,1.168],[1.522,-2.722,-4.4,5.3,.469,1.134],
-    [1.184,-3.397,-3,1.4,.612,1.103],[.396,-5.534,-3,1.54,1.994],
-    [.078,-8.671,-1,-3,2.761],[.024,-10.18,1,-2,1.84]
-  ]],
+// Continuous take at the height of a wading visitor. The first 14 seconds
+// carry the eye between identical gates, then movement slows at the second
+// spring. Each row gives a time in 30 Hz ticks, x/y/z, yaw, pitch and roll.
+// The display and the simulation are independent of the sampling rate.
+const track=[
+  [0,1.273,1.103,9.791,.62,-1.96,0],
+  [10,1.097,1.087,9.469,2.45,-3.17,1.74],
+  [17,.979,1.066,9.229,4.55,-6.25,2.55],
+  [30,.758,1.018,8.774,5.52,-13.91,.69],
+  [35,.676,1.007,8.608,5.05,-14.33,-.67],
+  [40,.601,1,8.448,4.61,-15.32,-1.93],
+  [54,.466,.998,8.016,2.87,-21.05,-2.5],
+  [60,.446,1.002,7.827,2.25,-20.88,-1.44],
+  [70,.439,1.009,7.501,1.38,-20.02,.04],
+  [80,.422,1.022,7.181,-3,-15.62,-.08],
+  [87,.399,1.031,6.968,-7.39,-12.6,.04],
+  [97,.377,1.041,6.675,-7.33,-10.52,1.57],
+  [113,.386,1.054,6.211,3.19,-6.07,4.65],
+  [120,.396,1.055,6.006,3.78,-4.97,4.39],
+  [134,.51,1.038,5.576,10.09,-1.5,1.81],
+  [140,.607,1.018,5.384,15.58,-2.82,1.02],
+  [150,.784,.984,5.073,23.1,-4.26,1.13],
+  [163,.964,.953,4.686,29.96,-5.83,1.73],
+  [170,1.028,.942,4.461,32.25,-7.42,.69],
+  [180,1.104,.927,4.117,31.41,-10.19,-1.31],
+  [190,1.22,.911,3.8,31.22,-14.92,-1.36],
+  [195,1.303,.91,3.668,32.8,-16.92,-.66],
+  [200,1.396,.91,3.554,34.18,-19.23,.06],
+  [205,1.494,.91,3.452,34.03,-22.13,.29],
+  [210,1.588,.91,3.359,31.95,-24.77,-.24],
+  [215,1.671,.91,3.271,28.43,-25.92,-1.32],
+  [220,1.738,.91,3.188,23.99,-25.38,-2.59],
+  [230,1.825,.925,3.029,14.55,-24.79,-4.21],
+  [235,1.858,.936,2.945,10.9,-25.98,-3.97],
+  [240,1.895,.948,2.851,8.07,-27.14,-3.06],
+  [254,2.034,.984,2.523,.56,-29.44,-.37],
+  [260,2.096,1.007,2.36,-4.38,-29.43,-.56],
+  [270,2.191,1.069,2.076,-14.48,-26.35,-2.79],
+  [280,2.297,1.127,1.785,-22.03,-25.42,-2.84],
+  [285,2.356,1.15,1.628,-24.47,-24.5,-2.44],
+  [290,2.414,1.172,1.466,-26.82,-21.74,-2.22],
+  [300,2.516,1.202,1.156,-32.89,-15.96,-1.71],
+  [310,2.586,1.214,.868,-39.07,-13.2,-1.62],
+  [317,2.614,1.224,.65,-41.49,-11.04,-1.87],
+  [334,2.593,1.264,.055,-43.42,-3.23,-.39],
+  [340,2.556,1.279,-.182,-42.48,2.95,.62],
+  [345,2.515,1.284,-.384,-41.16,7.08,.88],
+  [350,2.463,1.279,-.581,-39.92,10.25,.64],
+  [360,2.332,1.261,-.937,-38.11,17.35,-.54],
+  [365,2.254,1.253,-1.097,-36.91,19.86,-.99],
+  [370,2.172,1.245,-1.248,-35.04,19.8,-.99],
+  [380,2.006,1.226,-1.547,-28.13,17.42,.8],
+  [385,1.927,1.216,-1.703,-22.65,17.47,1.96],
+  [390,1.85,1.205,-1.867,-16.26,17.16,2.6],
+  [395,1.773,1.193,-2.04,-9.75,15.6,2.48],
+  [400,1.691,1.18,-2.222,-4.16,13.17,1.71],
+  [405,1.599,1.165,-2.415,-.48,10.42,.63],
+  [410,1.495,1.148,-2.62,1.04,7.03,-.25],
+  [415,1.381,1.128,-2.834,1.1,2.74,-.64],
+  [420,1.273,1.103,-3.009,.62,-1.96,0],
+  [437,1.002,1.067,-3.59,3.9,-6.46,2.8],
+  [459,.701,1.022,-4.295,4.16,-13.25,-1.31],
+  [480,.508,1.001,-4.958,2.57,-17.46,-1.71],
+  [507,.397,1.028,-5.791,-6.37,-10.62,.32],
+  [532,.358,1.056,-6.591,-4.64,-6.15,2.6],
+  [556,.295,1.04,-7.31,1.2,-3.82,.26],
+  [592,.125,1.021,-8.535,.59,-6.93,-1.22],
+  [620,.04,1.048,-9.269,-.21,-4.54,-.29],
+  [642,.031,1.056,-9.495,-.3,-4.15,0]
 ];
-// Monotone cubic interpolation avoids overshoot around railings, turns and
-// pauses. Head direction is interpolated on the short arc across north.
 export function route(physics){
-  const keys=[],chapters=[];
   const rad=PI/180;
-  let duration=0;
-  for(let [label,stops] of itinerary){
-    chapters.push({label,start:duration});
-    for(let [x,z,angle,tilt,seconds,head=1.056] of stops){
-      const prev=keys.at(-1);
-      const yaw=prev?prev.v[2]+turn(prev.v[2],angle*rad):angle*rad;
-      if(prev){
-        const [px,pz,q]=prev.v;
-        duration+=Math.max(seconds||Math.hypot(x-px,z-pz)/2.639,Math.abs(yaw-q)*1.29,.316);
-      }
-      keys.push({v:[x,z,yaw,tilt*rad,head],t:duration});
-    }
-  }
+  const keys=track.map(([frame,x,y,z,yaw,pitch,roll])=>({
+    t:frame/30,v:[x,y,z,yaw*rad,pitch*rad,roll*rad]
+  }));
+  const duration=keys.at(-1).t,chapters=[{label:'水之庭',start:0}];
+  // Constrain cubic tangents near extrema to prevent secondary swings.
   keys.forEach(({v,t},i)=>{
     const a=keys[i-1],c=keys[i+1];
     keys[i].slope=v.map((q,k)=>{
-      if(!a||!c)return 0;
-      const u=(q-a.v[k])/(t-a.t),w=(c.v[k]-q)/(c.t-t);
-      return u*w>0?2*u*w/(u+w):0;
+      if(!c)return 0;
+      const w=(c.v[k]-q)/(c.t-t);
+      if(!a)return w;
+      const u=(q-a.v[k])/(t-a.t);
+      if(u*w<=0)return 0;
+      const mean=(c.v[k]-a.v[k])/(c.t-a.t);
+      return Math.sign(mean)*Math.min(Math.abs(mean),2*Math.abs(u),2*Math.abs(w));
     });
   });
-  function plan(time){
-    let t=clamp(time,0,duration),lo=0,hi=keys.length-1;
+  function point(time){
+    const t=clamp(time,0,duration);
+    let lo=0,hi=keys.length-1;
     while(hi>lo+1){
-      const j=lo+hi>>1;
+      const j=(lo+hi)>>1;
       if(keys[j].t<t)lo=j;else hi=j;
     }
     const a=keys[lo],b=keys[hi],span=b.t-a.t;
     const u=(t-a.t)/span,w=1-u;
     const value=k=>a.v[k]*(1+2*u)*w*w+b.v[k]*(1+2*w)*u*u+
       span*u*w*(a.slope[k]*w-b.slope[k]*u);
-    const x=value(0),z=value(1);
-    return {x,z,yaw:value(2),pitch:value(3),roll:0,head:value(4)};
-  }
-  // A short symmetric window smooths eye height without lag.
-  const hz=30,n=Math.ceil(hz*duration),foot=new Float32Array(n+1);
-  const eye=new Float32Array(n+1),smoothEye=new Float32Array(n+1);
-  for(let i=0;i<=n;i++){
-    const p=plan(i/hz),f=physics.floor(p.x,p.z,foot[i-1]||0);
-    foot[i]=f.y;eye[i]=f.y+(f.kind==='water'?p.head:eyeHeight(f));
-  }
-  for(let i=0;i<=n;i++){
-    for(let j=-8;j<=8;j++)smoothEye[i]+=eye[clamp(i+j,0,n)]*(9-Math.abs(j))/81;
-  }
-  function point(time){
-    const t=clamp(time*hz,0,n-.00001),i=Math.floor(t);
-    const y=smoothEye[i]+(smoothEye[i+1]-smoothEye[i])*(t-i);
-    const {head,...pose}=plan(time);
-    return {...pose,y,feet:foot[Math.round(t)]};
+    const x=value(0),z=value(2),feet=physics.floor(x,z).y;
+    return {x,y:feet+value(1),z,yaw:value(3),pitch:value(4),roll:value(5),feet};
   }
   return {duration,point,chapters};
 }

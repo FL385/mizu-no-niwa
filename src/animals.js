@@ -78,10 +78,15 @@ function catEyes(b) {
     });
   }
 }
-function tail(b){
+function tail(b,onStone){
   let path=[
     [-.056,.103,-.113],[-.13,.107,-.084],[-.184,.076,.043],[-.185,.062,.223],
     [-.169,.035,.358],[-.151,-.046,.383],[-.123,-.151,.388],[-.079,-.225,.386],[-.011,-.263,.387],[.059,-.244,.412]
+  ];
+  if(onStone)path=[
+    [-.067,.112,-.107],[-.156,.101,-.094],[-.223,.063,.017],[-.291,.055,.132],
+    [-.346,.024,.17],[-.366,-.071,.138],[-.355,-.184,.124],[-.319,-.299,.122],
+    [-.274,-.325,.16],[-.232,-.283,.194]
   ];
   let paint=[black,rust,rust,black,rust,0xe68531,black,rust,black];
   for(let i=1;i<path.length;i++){
@@ -96,7 +101,7 @@ export function makeCat(model,parent,place=catSpot,facing=1.083,size=.806) {
   model(body,root,'cat-body');
   const face=model(head,root,'cat-face');
   const eyes=model(catEyes,face,'cat-eyes');
-  const brush=model(tail,root,'cat-tail');
+  const brush=model(b=>tail(b,place===catSpot),root,'cat-tail');
   eyes.position.y=.011;
   let pet=-16,wait=3.183,at=-1,heading=.12;
   return {

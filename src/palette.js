@@ -7,7 +7,7 @@ export function palette(engine,{release,controls,nudge,look}){
   const switcher=$('lofi'),menu=$('filterMenu'),value=engine.uniforms.film.value;
   const preview=$('looks'),power=$('mix'),amount=$('amount'),compare=$('compare');
   const styles=[],pictures=[];
-  let selected=0,strength=[0,62,74,70],before=false;
+  let selected=1,strength=[0,62,74,70],before=false;
   try{
     const data=JSON.parse(localStorage.getItem(storage));
     if(data&&Number.isInteger(data.selected)&&names[data.selected]){

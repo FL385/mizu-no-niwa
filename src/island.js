@@ -3,7 +3,8 @@ import {hydrangea,shoots,iris} from './plants.js';
 
 export const islandTop=.323;
 export const vend=[.017,islandTop,.709];
-export const catSpot=[1.068,.908,-1.269];
+export const catSpot=[1.048,.886,-1.374];
+export const coolerSpot=[1.227,.326,.261];
 export const postSpot=[-2.542,.147,1.655];
 const steel=0xa8b4b3;
 const blue=0x196e91;
@@ -69,7 +70,7 @@ export function vending(b){
     for(let i of [-1,1]){
       b.box(i*.575,1.193,.37,.04,1.563,.067,0xe0f4ed,METAL);
       b.group(i*.602,0,0,i*PI/2,()=>{
-        b.box(0,1.026,0,.662,1.887,.014,0x75b9cb,METAL);
+        b.box(0,1.026,0,.662,1.887,.014,0x426e79,METAL);
         b.panel(.0,1.312,.009,.51,.907,'soda',.17);
         for(let j=0;j<7;j++)b.box(-.099,.178+.022*j,.019,.341,.008,.011,0x204052,METAL);
         b.box(-.123,.525,.019,.211,.078,.011,0xe3f0e6,METAL);
@@ -134,7 +135,8 @@ export function mailbox(b){
 }
 
 function cooler(b){
-  b.group(1.212,.326,.226,.62,()=>{
+  b.group(...coolerSpot,.62,()=>{
+    b.base.scale({x:1,y:1.154,z:1});
     b.lathe(0,0,0,[[0,.118],[.014,.133],[.239,.174],[.259,.178],[.273,.194],[.292,.191],[.297,.166],[.23,.159,0x5b807f]],0xadb5ae,METAL,12);
     b.post(0,.077,0,.147,.018,0x7c8073,METAL,12);
     b.post(0,.266,0,.19,.017,0x84938a,METAL,12);
@@ -152,7 +154,8 @@ function cooler(b){
   });
 }
 function summerHat(b){
-  b.group(1.014,.335,-.65,1.23,()=>{
+  b.group(.959,.334,-.504,1.23,()=>{
+    b.base.scale({x:.932,y:1.064,z:.932});
     b.lathe(0,0,0,[[.003,.233],[.015,.256],[.036,.222],[.051,.139],[.128,.114],[.152,.078],[.154,.001]],0xe1ae53,CLOTH,16);
     b.post(0,.067,0,.142,.044,0x323b99,CLOTH,16);
     for(let i=0;i<4;i++)b.post(0,.092+i*.013,0,.132-.004*i,.007,i%2?0xc29951:0xd5ad64,CLOTH,16);
@@ -188,16 +191,16 @@ export function stoneIsland(b){
     b.box(x,.227,z,.619,.192,.643,edge?col(0xeee0bb,rand(.9,1.063)):0xbbae89,STONE);
   }
   for(let i=-1;i<=1;i++){
-    b.box(1.674,-.131,-.074+i*.419,.298,.442,.415,0xbfa979,STONE);
-    b.box(1.678,.082,-.074+i*.419,.341,.093,.414,0xffedc8,STONE);
+    b.box(1.712,-.131,-.06+i*.462,.372,.465,.457,0xbfa979,STONE);
+    b.box(1.717,.101,-.06+i*.462,.397,.103,.457,0xfff6dc,STONE);
   }
-  b.box(1.068,.41,-1.269,.418,.162,.391,0xcbbf9a,STONE);
-  b.box(1.068,.663,-1.269,.318,.389,.322,0xdaccaa,STONE);
-  b.box(1.068,.864,-1.269,.427,.099,.399,0xf6e3bb,STONE);
-  b.box(1.068,.914,-1.269,.338,.014,.317,0xdacca8,STONE);
-  hydrangea(b,-1.001,.323,1.15,.997);
+  b.box(catSpot[0],.405,catSpot[2],.418,.162,.391,0xcbbf9a,STONE);
+  b.box(catSpot[0],.649,catSpot[2],.318,.368,.322,0xdaccaa,STONE);
+  b.box(catSpot[0],.842,catSpot[2],.427,.099,.399,0xf6e3bb,STONE);
+  b.box(catSpot[0],.892,catSpot[2],.338,.014,.317,0xdacca8,STONE);
+  hydrangea(b,-1.068,.323,1.115,.85);
   iris(b,.589,.326,-1.278,.823);iris(b,-1.225,.326,-1.346,1.12);
-  for(let [x,z,k] of [[-.669,1.328,1.08],[.724,1.273,1.18],[.989,1.446,.699],[1.37,.534,.865],[1.44,-.902,.506],[.896,.339,.912],[.021,-1.337,.92],[-1.172,-.835,.825],[-1.31,.315,.621]])shoots(b,x,.323,z,k);
+  for(let [x,z,k] of [[-.669,1.328,1.08],[.724,1.273,1.18],[.989,1.446,.699],[1.347,.624,.513],[1.44,-.902,.506],[.817,.376,.83],[.021,-1.337,.92],[-1.172,-.835,.825],[-1.31,.315,.621]])shoots(b,x,.323,z,k);
   summerHat(b);cooler(b);sandals(b);
   b.beam([.017,.373,-.41],[.964,.378,.038],.143,.104,0x8d7136,BARK);
   b.beam([.91,.372,.035],[1.473,.381,-.127],.123,.106,0x84682d,BARK);

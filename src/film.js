@@ -19,22 +19,26 @@ vec3 develop(vec3 c, vec3 halo, vec2 uv) {
   vec3 bloom=min(halo,vec3(.73));
   vec3 warm=vec3(1.,.854,.69);
   if(film.x<1.5){
-    // Daylight negative. The red halo sits around luminous edges. A lifted
-    // blue-green toe and a rounded warm shoulder keep detail in deep shade.
-    vec3 nearA=texture2D(inputMap,uv+px*1.12).rgb;
-    vec3 nearB=texture2D(inputMap,uv-px*1.12).rgb;
-    col=mix(col,clamp(.5*(nearA+nearB)+halo,.0,1.),.115+.084*falloff);
-    col=mix(vec3(lum(col)),col,.903);
-    col+=.125*col*(1.-col)*(col-.338);
-    col*=vec3(1.055,1.018,.966);
-    col+=vec3(.046,.086,.104)*shadow;
-    col+=vec3(.046,.016,-.048)*sky;
-    col.g+=.017*(1.-abs(2.*y-1.));
-    col+=warm*vec3(.36,.168,.109)*bloom.r*(1.-.76*y)*(1.-.52*reducedFX);
-    col=mix(col,vec3(1.01,.946,.856),.055*sky);
-    col=min(col,vec3(.841))+.176*(1.-exp(-max(col-.841,vec3(0.))*5.84));
-    col*=1.-.145*falloff;
-    col+=grain*(.021+.035*(1.-abs(2.*y-1.)));
+    // Daylight negative. A slight red fringe and a slower blue channel
+    // soften the boundary of plaster, timber and the bright sky.
+    vec2 shift=px*(1.04+.67*falloff);
+    vec3 l=texture2D(inputMap,uv-shift).rgb;
+    vec3 r=texture2D(inputMap,uv+shift).rgb;
+    l=min(l,vec3(1.07));r=min(r,vec3(1.07));
+    col+=vec3(.139*(l.r-r.r),.023*(l.g-r.g),.127*(r.b-l.b));
+    float cyan=smoothstep(.063,.329,col.g-col.r)*smoothstep(.05,.32,col.b-col.r);
+    col=mix(vec3(lum(col)),col,.938+.13*cyan);
+    col+=.22*col*(1.-col)*(col-.441);
+    col*=vec3(1.032,1.009,1.012);
+    col+=vec3(.047,.058,.077)*shadow;
+    col+=vec3(.028,.007,-.019)*sky*(1.-cyan);
+    col+=warm*vec3(.409,.164,.113)*bloom.r*(1.-.76*y)*(1.-.52*reducedFX);
+    col+=vec3(.023,.038,.031)*cyan*sky;
+    col=min(col,vec3(.914))+.109*(1.-exp(-max(col-.914,vec3(0.))*9.8));
+    col*=1.-.113*falloff;
+    float halftone=dot(mod(grainCell,vec2(2.)),vec2(1.));
+    float tooth=1.-2.*mod(halftone,2.);
+    col+=tooth*.0058+grain*(.013+.019*(1.-abs(2.*y-1.)));
   }else if(film.x<2.5){
     // A consumer tape recorder preserves more horizontal luminance detail
     // than chroma. Recombine them after different delays and bandwidths.

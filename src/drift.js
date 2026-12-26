@@ -10,7 +10,7 @@ const models={
 export function drift(ctx,pond){
   const floats=[],{physics}=ctx;
   const items=[
-    ['paper',1.03,7.508,.974,-.519],['duckling',-1.604,-12.516,.869,.334],
+    ['paper',1.025,7.373,.91,-.356],['duckling',-1.938,-9.41,.869,.334],
     ['ball2',3.786,-18.909,.902,1.23],['suika',-3.224,-17.797,.892,.632],
     ['paper',-10.854,11.244,.924,1.583],['duckling',-16.165,5.406,1.016,-1.3],
     ['suika',2.021,19.521,1.12,1.193],['duckling',-2.717,21.021,.884,.5],
@@ -59,12 +59,12 @@ export function drift(ctx,pond){
         const push=(r+.43-d)*2.41;
         q.vx+=dx/d*push*dt;q.vz+=dz/d*push*dt;
       }
-      const wake=i===0?1-smooth((t-start-1.74)/1.13):0;
+      const current=i===0?smooth((t-start-.901)/2.146):1;
       const tx=x+(.315+.143*C(.351*t+phase))*S(.462*t+phase);
       const tz=z+.449*C(.553*t+phase);
       // Wind, weak return current, then continuous collision resolution.
-      q.vx+=dt*((tx-v.x)*.312+.088*C(.619*t+phase));
-      q.vz+=dt*((tz-v.z)*.308+.119*S(.484*t+phase)-wake*.876);
+      q.vx+=dt*((tx-v.x)*.312+.088*C(.619*t+phase)*current);
+      q.vz+=dt*((tz-v.z)*.308+.119*S(.484*t+phase))*current;
       const drag=Math.exp(-1.228*dt);
       q.vx*=drag;q.vz*=drag;
       let bx=v.x,bz=v.z;

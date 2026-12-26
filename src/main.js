@@ -1,7 +1,8 @@
 import {palette} from './palette.js';
 import {makeTown} from './town.js';
-import {sketch} from './map.js';
+import {travelMap} from './map.js';
 import {hours} from './lighting.js';
+import {places} from './land.js';
 import {T,clamp} from './core.js';
 import {setup} from './renderer.js';
 import {makePond} from './pond.js';
@@ -57,6 +58,7 @@ function boot(){
     $('hour').lastElementChild.textContent=hours[engine.daylight.hour];
     $('full').setAttribute('aria-pressed',!!document.fullscreenElement);
     $('play').setAttribute('aria-pressed',nav.guidedMode);
+    $('play').title=nav.outing?'沿水漫步 T':'开场漫步 T';
     $('play').lastElementChild.textContent=nav.guidedMode?'暂停':nav.paused?'继续':'漫步';
     $('square').checked=world.classList.contains('square');
   }
@@ -101,7 +103,17 @@ function boot(){
   storedSquare=$('square').checked;
   if(params.get('frame')==='square')$('square').checked=true;
   apply();
-  if($('auto').checked)nav.guided();else nav.reset();
+  // A shared view is local to this visit. A map destination is looked up
+  // by id so a link cannot put the visitor inside a wall or out of bounds.
+  const here=places.find(p=>p.id===params.get('place'));
+  const there=places.find(p=>p.id===params.get('walk'));
+  const time=['day','dusk','night'].indexOf(params.get('time'));
+  if(time>=0)engine.daylight.change(time,true);
+  if(here)nav.jump(here);else nav.reset();
+  if($('auto').checked){
+    if(there&&there!==here)nav.depart(nav.plan(there));
+    else if(!here)nav.guided();
+  }
   hud();
   for(let id of ['speed','fov','square','auto'])$(id).addEventListener('input',()=>{
     if(id==='square')storedSquare=$('square').checked;
@@ -112,11 +124,14 @@ function boot(){
     if(audio.music)audio.mute(false);
     hud();save();
   });
+  const showMap=travelMap($('sketch'),scene,nav,go=>{
+    release();map.close();menu(false);go();interact();last=0;
+  });
   function openPanel(panel){
     if(panel.open){panel.close();return;}
     if(locked())document.exitPointerLock();
     release();menu(false);
-    if(panel===map)sketch($('sketch'),scene,nav.position);
+    if(panel===map)showMap();
     panel.showModal();panel.querySelector('.close').focus({preventScroll:true});
   }
   for(let dialog of [help,map]){
@@ -356,7 +371,7 @@ function boot(){
     if(!tabHidden&&!unavailable){
       let dt=last?clamp((now-last)/1000,.0001,.135):0;
       last=now;
-      if(!ready||nav.guidedMode&&now-first<1380)dt=0;
+      if(!ready||nav.guidedMode&&now-first<560)dt=0;
       if(!modal()||snap||!ready){
         if(!modal()){
           const n=Math.max(1,Math.ceil(dt/.038));
