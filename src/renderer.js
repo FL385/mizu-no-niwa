@@ -100,7 +100,7 @@ export function setup(canvas,{adaptive=true}={}) {
     const maxPixels=software?182000:mobile?1200000:2640000;
     let dpr=min(devicePixelRatio||1,mobile?2:1.65,Math.sqrt(maxPixels/(W*h)))*scale;
     if(photo){
-      const cap=mobile?2380000:5710000;
+      const cap=software?1540000:mobile?2380000:5710000;
       const side=max(W,h);
       dpr=max(dpr,min(4,max(1.55,2280/side),Math.sqrt(cap/(W*h)),
            gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/side,gl.getParameter(gl.MAX_TEXTURE_SIZE)/side));
@@ -264,8 +264,13 @@ export function setup(canvas,{adaptive=true}={}) {
   }
   function photograph(t,receive){
     // Encode the render buffer directly. CSS controls never enter the image.
-    if(!software){resize(true);draw(t,0);refresh=true;}
-    canvas.toBlob(receive,'image/png');
+    // Even the low-resolution software preview gets one full still. Limit
+    // the temporary buffers, then put the live viewport back on the next tick.
+    try{
+      refresh=false;
+      resize(true);draw(t,0);
+      canvas.toBlob(receive,'image/png');
+    }finally{refresh=true;}
   }
   resize();
   return Object.assign(api,{world,atlas,worldMat,camera,draw,renderer,photograph,swatches,ripple,uniforms:unis,refresh:()=>{lens();dirty=true;refresh=true;},stats:()=>({ms:dtSample,quality,frames,hdr,low,software,tri:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures})});

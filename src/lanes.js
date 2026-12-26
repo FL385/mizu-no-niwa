@@ -42,6 +42,13 @@ function basin(ctx){
 function houses(ctx){
   const {fence,covered,tree,lamp,plant,clump}=ctx;
   courtyardBack(ctx);
+  if(ctx.app.software){
+    // The four plaster wings next to the wooden gates are opaque.
+    for(let side of [-1,1])for(let sign of [-1,1]){
+      const x=3.666*side,z=6.4*sign;
+      ctx.app.houses.push({axis:'z',low:z-.047,high:z+.047,left:x-1.696,right:x+1.696,top:2.457});
+    }
+  }
   // The original court has only two doors. Each opens onto a second pool,
   // with short side lanes under upper rooms and the occasional open sky.
   const list=[

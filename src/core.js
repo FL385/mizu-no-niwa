@@ -38,6 +38,7 @@ export class Batch {
   constructor(atlas) {
     this.atlas=atlas;this.compact=atlas.compact;
     this.floats=[];this.indices=[];
+    if(this.compact)this.shells=[];
     this.base=new T.Matrix4();
     this.v=vec();
     this.wind=0;this.light=0;this.ao=1;this.variant=0;
@@ -79,10 +80,12 @@ export class Batch {
     return this.faceWorld(pts.map(p=>this.point(p)),color,kind,tex,uv);
   }
   box(x,y,z,w,h,d,color,kind=0,faces=63) {
+    const start=this.indices.length;
     const a=x-w/2,b=x+w/2,u=y-h/2,v=y+h/2,i=z-d/2,j=z+d/2;
     let p=[[a,u,i],[b,u,i],[b,v,i],[a,v,i],[a,u,j],[b,u,j],[b,v,j],[a,v,j]].map(q=>this.point(q));
     if(this.compact&&kind===LEAF&&w<.093&&h<.089)faces&=22;
     for(let f=0;f<6;f++) if(faces&(1<<f))this.faceWorld(boxFaces[f].map(k=>p[k]),color,kind);
+    if(this.compact&&faces===63)this.shells.push(start,this.indices.length);
     return this;
   }
   panel(x,y,z,w,h,key,amount=0,tone=0xffffff,kind=0) {
@@ -92,6 +95,7 @@ export class Batch {
     return this;
   }
   beam(a,b,w,h,color,kind=WOOD,twist=0){
+    const start=this.indices.length;
     // A local prism with its long axis along the segment.
     const dir=axis(a,b);
     let u=norm(cross(abs(dir[1])<.999?[0,1,0]:[0,0,1],dir));
@@ -102,9 +106,11 @@ export class Batch {
     if(this.compact&&kind===LEAF) {
       for(let f of [boxFaces[2],boxFaces[4]])this.faceWorld(f.map(k=>p[k]),color,kind);
     }else for(let f of boxFaces)this.faceWorld(f.map(k=>p[k]),color,kind);
+    if(this.compact&&kind!==LEAF)this.shells.push(start,this.indices.length);
     return this;
   }
   tube(a,b,r,rr,color,kind=0,count=10,cap=true,angle=0) {
+    const start=this.indices.length;
     if(this.compact&&typeof color!=='function')count=min(count,r<.091?4:7);
     const dir=axis(a,b);
     const x=norm(cross(abs(dir[1])>.999?[0,0,1]:[0,1,0],dir)),y=cross(dir,x);
@@ -123,6 +129,7 @@ export class Batch {
       if(rr>0)this.faceWorld(q,c,kind);
       if(r>0)this.faceWorld(p.reverse(),c,kind);
     }
+    if(this.compact&&cap)this.shells.push(start,this.indices.length);
     return this;
   }
   post(x,y,z,r,h,c,k=0,n=10) {
@@ -142,6 +149,7 @@ export class Batch {
     return this;
   }
   oval(x,y,z,w,h,d,color,kind=0,n=10,m=6) {
+    const start=this.indices.length;
     if(this.compact&&typeof color!=='function'){n=min(6,n);m=min(m,4);}
     const point=(i,j)=>{
       const a=PI*(i/m-.5),b=TAU*j/n;
@@ -156,6 +164,7 @@ export class Batch {
       }
       p=q;
     }
+    if(this.compact)this.shells.push(start,this.indices.length);
     return this;
   }
   finish() {
@@ -163,6 +172,11 @@ export class Batch {
     const attr=new T.InterleavedBuffer(new Float32Array(this.floats),16);
     for(let [a,n,k] of [['position',3,0],['normal',3,3],['pigment',3,6],['uv',2,9],['data',4,11],['variant',1,15]])g.setAttribute(a,new T.InterleavedBufferAttribute(attr,n,k));
     g.setIndex(this.indices);
+    if(this.compact&&this.shells.length){
+      const closed=new Uint8Array(this.indices.length/3);
+      for(let n=0;n<this.shells.length;n+=2)closed.fill(1,this.shells[n]/3,this.shells[n+1]/3);
+      g.userData.closed=closed;this.shells.length=0;
+    }
     g.computeBoundingSphere();
     this.floats=[];this.indices=[];return g;
   }

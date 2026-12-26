@@ -363,7 +363,7 @@ function boot(){
           for(let i=0;i<n;i++)nav.update(dt/n);
         }
         engine.draw(nav.time,dt);
-        if(snap)exportFrame();
+        if(snap){exportFrame();last=0;}
       }
       if(!ready){
         ready=true;first=performance.now();hud();

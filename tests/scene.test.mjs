@@ -4,6 +4,7 @@ import {fixture} from './world.mjs';
 import {findPath,lineClear} from './paths.mjs';
 import {T,vec} from '../src/core.js';
 import {ground,places} from '../src/land.js';
+import {compactView} from '../src/compact.js';
 import {fieldOfView} from '../src/lighting.js';
 import {eyeHeight,walkMesh,radius} from '../src/walk.js';
 import {catSpot,postSpot} from '../src/island.js';
@@ -204,15 +205,31 @@ test('the four courtyard floats respond to taps and koi gather at food',()=>{
 
 test('compact geometry retains water, picking and finite contact shadows',()=>{
   const c=fixture({compact:true});
+  const {world,camera}=c.app;
+  const original=new Map();
+  world.traverse(o=>{if(o.isMesh)original.set(o,o.geometry);});
+  const visibility=compactView(world,true,false,c.app.houses);
+  let batches=0;
   for(let place of places){
     c.nav.jump(place);
     c.nav.update(.0167);
     const p=c.nav.position;
     assert.ok(c.physics.traversable(p.x,p.z));
+    world.updateMatrixWorld(true);
+    c.app.limit(camera,1);visibility.limit(camera,camera,1,true);
+    world.traverseVisible(o=>{
+      if(!o.isMesh||!o.geometry?.index||!Number.isFinite(o.geometry.drawRange.count))return;
+      const n=o.geometry.drawRange.count;
+      assert.ok(n>=0&&n<=o.geometry.index.count&&n%3===0);
+      if(n>0)batches++;
+    });
+    visibility.restore();c.app.restore();
+    for(const [o,geometry] of original)assert.equal(o.geometry,geometry);
     for(const key of ['fishAt','hulls','hullSize']){
       for(let v of c.app.uniforms[key].value)assert.ok(v.toArray().every(Number.isFinite));
     }
   }
+  assert.ok(batches>0);
   assert.equal(c.town.picks.length,town.picks.length);
   c.app.camera.position.set(0,1.056,2.85);
   c.app.camera.lookAt(0,1.56,.998);
