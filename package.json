@@ -1,0 +1,17 @@
+{
+  "name": "mizu-no-niwa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/scene.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.9"
+  },
+  "description": "水の庭 · 可以涉水漫步的夏日水巷",
+  "engines": {
+    "node": ">=22"
+  }
+}

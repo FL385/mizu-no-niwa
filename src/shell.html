@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3137">
+<meta name="description" content="穿过木门，循着蝉鸣，在盛夏的浅水庭院里漫步。一座可以慢慢走、慢慢听的水上小镇。">
+<title>水の庭 · 夏日水巷</title>
+<meta property="og:title" content="水の庭 · 夏日水巷">
+<meta property="og:type" content="website">
+<meta property="og:description" content="穿过木门，拨一拨水面。顺着锦鲤游去的方向，走进另一座小院。">
+<meta property="og:image" content="https://fl385.github.io/mizu-no-niwa/media/pond.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="680">
+<meta property="og:image:alt" content="晴天下的汽水机小岛、红色邮筒和浅水里的小黄鸭">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%230d5a62'/%3E%3Cpath d='m5 24 12 3 7-15 7 15 12-3-8 10H13z' fill='%23fff6dc'/%3E%3C/svg%3E">
+<style>/*@STYLES*/</style>
+</head>
+<body>
+<main id="world">
+  <canvas id="pond" tabindex="0" aria-label="水之庭。拖动环顾，W A S D 行走，点击互动。按 H 查看操作。"></canvas>
+  <div id="movement" aria-hidden="true"><i></i></div>
+  <div id="aim" aria-hidden="true"></div>
+  <div id="notice" role="status"></div>
+  <aside id="corner">
+    <nav id="toolbar" hidden aria-label="画面和声音">
+      <button id="sound" title="声音 B"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4.6v15.2L7 15H3Z"/><path class="off" d="m16.5 9.5 5 5m0-5-5 5"/><path class="on" d="M16 8a6 6 0 0 1 0 8M18.8 5.2a9.9 9.9 0 0 1 0 13.6"/></svg><span>声音</span></button>
+      <button id="hour" title="时刻 N"><svg viewBox="0 0 24 24"><g class="sunny"><circle cx="12" cy="12" r="4.4"/><path d="M12 1.8V5m0 14v3.2M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2m10-10 2-2"/></g><path class="evening" d="M5.8 15.4a6.2 6.2 0 0 1 12.4 0M12 3v2.2M4 7l1.6 1.6M20 7l-1.6 1.6M2 16h20M6 20h12"/><path class="night" d="M20.8 14.7A9 9 0 0 1 9.4 3.1a9.2 9.2 0 1 0 11.4 11.6ZM18 3v5m-2.5-2.5h5"/></svg><span>晴昼</span></button>
+      <button id="lofi" title="Lo-Fi 滤镜 K" aria-expanded="false" aria-controls="filterMenu"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5.7"/><circle cx="8" cy="15" r="5.7"/><circle cx="16" cy="15" r="5.7"/></svg><span>Lo-Fi</span></button>
+      <button id="photo" title="拍照 X"><svg viewBox="0 0 24 24"><path d="M5 7h2.8l1.5-2.5h5.4L16.2 7H19a2.5 2.5 0 0 1 2.5 2.5v7.4a2.5 2.5 0 0 1-2.5 2.5H5a2.5 2.5 0 0 1-2.5-2.5V9.5A2.5 2.5 0 0 1 5 7Z"/><circle cx="12" cy="13" r="3.6"/></svg><span>拍照</span></button>
+      <button id="play" title="开场漫步 T"><svg viewBox="0 0 24 24"><path class="off" d="M7.5 4.8 19 12 7.5 19.2Z"/><path class="on" d="M8.2 5v14M15.8 5v14" stroke-width="2.8"/></svg><span>漫步</span></button>
+      <button id="atlas" title="水巷图 M"><svg viewBox="0 0 24 24"><path d="m2 5 7-2.4 6 2.4 7-2.4v16.7l-7 2.1-6-2.1-7 2.1ZM9 3v16m6-14v16"/></svg><span>水巷图</span></button>
+      <button id="full" title="全屏 F"><svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg><span>全屏</span></button>
+      <button id="info" title="操作 H"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M9.2 9.4a2.8 2.8 0 0 1 5.57.17c0 2.06-2.77 2.11-2.77 4"/><circle cx="12" cy="16.5" r=".41" fill="currentColor"/></svg><span>操作</span></button>
+    </nav>
+    <section id="filterMenu" hidden aria-labelledby="filmTitle">
+      <header><strong id="filmTitle">Lo-Fi</strong><button id="dismissFilm" class="close" aria-label="收起滤镜">×</button></header>
+      <div id="looks"></div>
+      <div class="adjust"><label for="mix">浓度</label><input id="mix" type="range" min="0" max="100" step="1"><output id="amount" for="mix"></output><button id="compare">按住看原色</button></div>
+    </section>
+    <button id="boat" aria-label="打开操作面板" aria-expanded="false" aria-controls="toolbar" title="画面与声音 · H 查看操作">
+      <svg viewBox="0 0 48 36"><path d="m2 14 22 7 22-7-10 14H12ZM13 17 24 3l11 14M24 3v18l4 7"/><path opacity=".66" d="M6 33h16m5 0h11"/></svg>
+    </button>
+  </aside>
+  <dialog id="map" aria-labelledby="mapTitle">
+    <header><h2 id="mapTitle">水巷图</h2><button id="closeMap" class="close" aria-label="合起水巷图">×</button></header>
+    <canvas id="sketch" width="1248" height="1248" aria-label="水巷平面图，红色箭头表示当前位置及朝向"></canvas>
+    <footer><span><i>↑</i> 你的位置与朝向</span><button id="home">回到庭院</button></footer>
+  </dialog>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <header><h2 id="helpTitle">水の庭</h2><button id="close" class="close" aria-label="关闭操作说明">×</button></header>
+    <p>点一下画面，就能听见水声。</p>
+    <dl class="desktop">
+      <dt>移动</dt><dd>W A S D 行走，按住 Shift 加快，C 蹲低</dd>
+      <dt>环顾</dt><dd>拖动画面或用方向键，滚轮拉近，Q 回正</dd>
+      <dt>互动</dt><dd>点击或按 E，按住水面或按 G 喂鱼</dd>
+      <dt>漫步</dt><dd>按 T 播放或暂停开场，R 回到庭院</dd>
+      <dt>画面</dt><dd>K 滤镜，N 时刻，V 方形，X 拍照</dd>
+      <dt>其他</dt><dd>B 声音，M 水巷图，L 锁定鼠标，P 隐藏界面</dd>
+    </dl>
+    <dl class="mobile">
+      <dt>移动</dt><dd>在左半边拖动，拖得远些就能走快一点</dd>
+      <dt>环顾</dt><dd>在右半边拖动，同侧双指捏合缩放</dd>
+      <dt>互动</dt><dd>轻点物件或拨水，长按水面喂鱼</dd>
+      <dt>操作</dt><dd>轻点右下角的纸船，调整声音和画面</dd>
+    </dl>
+    <div class="prefs">
+      <label><input id="score" type="checkbox" checked> 配乐</label>
+      <label><input id="square" type="checkbox"> 方形画幅</label>
+      <label><input id="auto" type="checkbox" checked> 开场漫步</label>
+      <label for="speed">转向灵敏度</label><input id="speed" type="range" min="45" max="175" value="100">
+      <label for="fov">视野</label><input id="fov" type="range" min="81" max="114" value="100">
+    </div>
+    <footer><button id="level">视角回正</button><button id="back">回到庭院</button></footer>
+  </dialog>
+  <div id="start" role="status">
+    <svg viewBox="0 0 48 36"><path d="m2 14 22 7 22-7-10 14H12ZM13 17 24 3l11 14M24 3v18l4 7M7 33h13m5 0h13"/></svg>
+    <h1>水の庭</h1>
+    <p id="problem" hidden></p>
+  </div>
+</main>
+<noscript>请在浏览器中启用 JavaScript。</noscript>
+<!-- LICENSE -->
+<script>/*@SCRIPT*/</script>
+</body>
+</html>

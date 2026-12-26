@@ -1,0 +1,10 @@
+TEMP/
+node_modules/
+*.mp4
+*.wav
+*.mov
+*.dat
+.env
+.env.*
+.DS_Store
+Thumbs.db
