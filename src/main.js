@@ -2,7 +2,7 @@ import {palette} from './palette.js';
 import {makeTown} from './town.js';
 import {travelMap} from './map.js';
 import {hours} from './lighting.js';
-import {places} from './land.js';
+import {places,skyView} from './land.js';
 import {T,clamp} from './core.js';
 import {setup} from './renderer.js';
 import {makePond} from './pond.js';
@@ -60,7 +60,6 @@ function boot(){
     $('play').setAttribute('aria-pressed',nav.guidedMode);
     $('play').title=nav.outing?'沿水漫步 T':'开场漫步 T';
     $('play').lastElementChild.textContent=nav.guidedMode?'暂停':nav.paused?'继续':'漫步';
-    $('square').checked=world.classList.contains('square');
   }
   scene.state.routeEnd=()=>{hud();controls(3500);};
   function interact(){if(!audio.muted)audio.unlock();hud();}
@@ -77,16 +76,14 @@ function boot(){
     world.classList.remove('pointing');
   }
   const colors=palette(engine,{release,controls,nudge,look:params.get('look')});
-  let storedSquare=false;
   function save(){
-    const data={sound:!audio.muted,music:audio.music,square:storedSquare,
+    const data={sound:!audio.muted,music:audio.music,
       speed:+$('speed').value,fov:+$('fov').value,auto:$('auto').checked};
     try{localStorage.setItem(prefsKey,JSON.stringify(data));}catch{}
   }
   function apply(){
     nav.sensitivity(+$('speed').value*.01);
     engine.fov=+$('fov').value*.01;
-    world.classList.toggle('square',$('square').checked);
     engine.refresh();hud();
     if(ready&&modal()&&!unavailable)engine.draw(nav.time,0);
   }
@@ -95,17 +92,15 @@ function boot(){
     const p=JSON.parse(localStorage.getItem(prefsKey));
     if(p){
       for(const id of ['speed','fov'])if(Number.isFinite(p[id]))$(id).value=p[id];
-      for(const id of ['square','auto'])if(typeof p[id]==='boolean')$(id).checked=p[id];
+      if(typeof p.auto==='boolean')$('auto').checked=p.auto;
       if(p.music===false)audio.setMusic(false);
       if(p.sound===false)audio.mute();
     }
   }catch{}
-  storedSquare=$('square').checked;
-  if(params.get('frame')==='square')$('square').checked=true;
   apply();
   // A shared view is local to this visit. A map destination is looked up
   // by id so a link cannot put the visitor inside a wall or out of bounds.
-  const here=places.find(p=>p.id===params.get('place'));
+  const here=places.find(p=>p.id===params.get('place'))??(params.get('view')==='sky'?skyView:null);
   const there=places.find(p=>p.id===params.get('walk'));
   const time=['day','dusk','night'].indexOf(params.get('time'));
   if(time>=0)engine.daylight.change(time,true);
@@ -115,8 +110,7 @@ function boot(){
     else if(!here)nav.guided();
   }
   hud();
-  for(let id of ['speed','fov','square','auto'])$(id).addEventListener('input',()=>{
-    if(id==='square')storedSquare=$('square').checked;
+  for(const id of ['speed','fov','auto'])$(id).addEventListener('input',()=>{
     apply();save();
   });
   $('score').addEventListener('change',()=>{
@@ -241,7 +235,6 @@ function boot(){
       case 'KeyF':fullscreen();break;
       case 'KeyT':play();break;
       case 'KeyH':case 'Slash':openPanel(help);break;
-      case 'KeyV':storedSquare=$('square').checked=!$('square').checked;apply();save();break;
       case 'KeyX':photo();break;
       case 'KeyR':home();break;
       case 'Space':case 'KeyE':aim();activate();break;

@@ -36,9 +36,7 @@ vec3 develop(vec3 c, vec3 halo, vec2 uv) {
     col+=vec3(.023,.038,.031)*cyan*sky;
     col=min(col,vec3(.914))+.109*(1.-exp(-max(col-.914,vec3(0.))*9.8));
     col*=1.-.113*falloff;
-    float halftone=dot(mod(grainCell,vec2(2.)),vec2(1.));
-    float tooth=1.-2.*mod(halftone,2.);
-    col+=tooth*.0058+grain*(.013+.019*(1.-abs(2.*y-1.)));
+    col+=grain*(.013+.019*(1.-abs(2.*y-1.)));
   }else if(film.x<2.5){
     // A consumer tape recorder preserves more horizontal luminance detail
     // than chroma. Recombine them after different delays and bandwidths.

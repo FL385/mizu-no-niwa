@@ -1,3 +1,4 @@
+import {cloudBake,atmosphere} from './sky.js';
 import {emulsion} from './film.js';
 // All colour buffers use the same display-referred working space. Values over
 // one are retained until glare and the final highlight roll-off.
@@ -41,86 +42,8 @@ vec3 direction(vec2 uv){return mat3(viewRay)*vec3(uv*2.-1.,1.);}
 float viewDepth(float d){return nearClip*farClip/(farClip+d*(nearClip-farClip));}
 `;
 
-export const skyFS=base+viewer+`
-float bank(vec2 u) {
-  float d=noise(u)*.572+noise(u*2.13-.35)*.248+noise(u*4.07+.26)*.12+noise(u*9.64)*.06;
-  return d;
-}
-void main(){
-  vec3 r=normalize(direction(vUv));
-  float h=max(.0,r.y);
-  float towards=unit(dot(r,sun));
-  vec3 sky=mix(vec3(.738,.866,.995),vec3(.291,.454,.712),smoothstep(-.128,.553,h));
-  sky=mix(sky,vec3(.249,.391,.654),smoothstep(.64,1.,h)*.64);
-  // Distant cumulus. Indexing in angular cells keeps the edges stair-stepped.
-  #ifdef SOFTWARE
-  float stepSize=.022;
-  #else
-  float stepSize=.0172;
-  #endif
-  vec3 f=normalize(floor(r/stepSize+.5)*stepSize);
-  vec2 uv=f.xz/max(.115,f.y)*1.15+vec2(13.64+clock*.003,9.7);
-  float cl=bank(uv)+.12*(.6-f.y)+.059*cos(f.x*9.);
-  float cloud=smoothstep(.576,.596,cl)*smoothstep(.005,.14,h);
-  float layer=.51+.078*sin(3.1*f.x+1.)+.122*noise(uv*2.1);
-  float band=1.-smoothstep(layer-.011,layer+.013,h);
-  cloud*=band;
-  cloud=max(cloud,(1.-smoothstep(.31,.35,h+.072*(noise(uv)-.5)))*.93);
-  #ifndef SOFTWARE
-  vec2 wall=f.xy/max(.05,-f.z);
-  // Backlit cloud towers sit on the humid layer above the roof line.
-  float a=atan(f.x,-f.z)+.00195*clock;
-  float az=atan(sin(a),cos(a));
-  float top=.273+.017*noise(wall*21.);
-  for(int j=0;j<21;j++){
-    float i=float(j);
-    float x=i*.151-1.608;
-    float side=.16+.023*sin(i*5.49);
-    float shoulder=sqrt(max(.0,1.-sq((az-x)/side)));
-    float up=.115+.053*sin(i*3.91+.82);
-    up+=.169*exp(max(-12.,-38.*sq(x+.504)))+.102*exp(max(-12.,-26.*sq(x-.779)));
-    top=max(top,.288+shoulder*up);
-  }
-  top+=.015*noise(vec2(az*29.,4.8));
-  float silhouette=1.-smoothstep(top-.005,top+.01,f.y);
-  cloud=mix(cloud,silhouette,smoothstep(.16,.48,-f.z));
-  #endif
-  cloud*=smoothstep(.006,.055,1.-towards);
-  vec3 shade=mix(vec3(.811,.883,.969),vec3(1.076,1.057,1.049),smoothstep(.564,.8,cl+.066*h));
-  float edge=bank(uv+sun.xz*.19);
-  shade+=vec3(.104,.105,.108)*smoothstep(.0,.13,cl-edge);
-  shade=mix(shade,vec3(1.078,1.066,1.066),.51);
-  // A faint angular screen in the blue, visible between cloud edges.
-  // Anchor it to the sky dome, so it follows the view through the water.
-  vec2 screenUV=vec2(atan(r.x,-r.z),asin(clamp(r.y,-1.,1.)))*vec2(206.,198.);
-  sky+=vec3(.017,.021,.023)*sin(screenUV.x)*sin(screenUV.y)*(1.-smoothstep(.71,.95,h));
-  sky=mix(sky,shade,cloud);
-  float l=max(.0,1.-towards);
-  sky+=vec3(.62,.487,.469)*exp(-l*10.)*.093;
-  sky+=vec3(1.05,.934,.882)*(.18*exp(-l*75.)+.55*exp(-l*343.)+2.34*exp(-l*993.));
-  sky+=vec3(3.85,3.72,3.53)*(1.-smoothstep(.00026,.00042,l));
-  float wave=smoothstep(.01,.64,h);
-  vec3 rose=mix(vec3(1.,.577,.296),vec3(.337,.302,.553),wave);
-  rose=mix(rose,mix(vec3(1.07,.681,.531),vec3(.547,.389,.555),wave),cloud*.83);
-  rose+=vec3(1.,.569,.274)*(.64*exp(-l*9.)+.83*exp(-l*255.)+2.0*(1.-smoothstep(.00067,.00082,l)));
-  sky=mix(sky,rose,tint.x);
-  if(tint.y>.001){
-    vec3 nocturne=mix(vec3(.134,.191,.337),vec3(.012,.035,.112),smoothstep(-.01,.58,h));
-    nocturne+=cloud*vec3(.047,.048,.067)+shade*.021;
-    vec2 space=r.xz/(1.+max(0.,r.y))*174.;
-    vec2 st=floor(space);
-    float mag=hash(st);
-    float star=smoothstep(.965,.9999,mag)*(1.-smoothstep(.031,.19,length(fract(space)-.5)));
-    float galaxy=exp(-sq((r.z-r.x*.31+.043)*3.6))*noise(space*.032);
-    nocturne+=vec3(.061,.065,.155)*galaxy+star*(.67+.168*cos(clock*2.+mag*651.))*smoothstep(.1,.33,h)*(1.-.78*cloud);
-    nocturne+=vec3(.497,.682,.973)*(.196*exp(-l*32.)+.463*exp(-l*725.));
-    nocturne+=vec3(1.2,1.112,.956)*(1.-smoothstep(.00058,.00069,l));
-    sky=mix(sky,nocturne,tint.y);
-  }
-  sky=mix(horizon(),sky,smoothstep(-.06,.135,h));
-  gl_FragColor=vec4(sky,1.);
-}
-`;
+export const cloudFS=base+cloudBake;
+export const skyFS=base+viewer+atmosphere;
 
 const waveform=`
 #ifdef NORMALIZED_TARGET
@@ -933,7 +856,8 @@ void main(){
   if(summer>.001){
     float density=1.+summer*1.563;
     vec2 cell=viewport/max(1.,density*sampling);
-    vec2 filmUV=mix(vUv,(floor(vUv*cell)+.5)/cell,.459*summer);
+    float surface=1.-smoothstep(.99978,.999995,texture2D(depthMap,vUv).r);
+    vec2 filmUV=mix(vUv,(floor(vUv*cell)+.5)/cell,.415*summer*surface);
     c=diffusion(filmUV,sampling*(.559+summer*1.166));
     if(summer<.55)c=mix(softAA(vUv),c,smoothstep(.0,.55,summer));
   }else c=softAA(vUv);
@@ -975,7 +899,7 @@ void main(){
   if(sunUV.z>.02&&veil>.002){
     vec2 toSun=(sunUV.xy-vUv)*aspect;
     float radius=length(toSun);
-    float glow=exp(-radius*4.41);
+    float glow=exp(-radius*6.33)*(1.-.41*tint.x-.55*tint.y);
     float warmFront=surge*(1.-reducedFX);
     float scatter=veil*(.69+.31*glow)+warmFront*.48;
     #ifndef SOFTWARE
@@ -987,18 +911,18 @@ void main(){
     float soft=unit((hold*1.21+warmFront*.674)*(.87+.39*glow))*(1.-reducedFX);
     if(soft>.024){
       vec3 fringe=diffusion(vUv,sampling*(1.18+1.97*soft));
-      c=mix(c,fringe+halo,soft*.76);
+      c=mix(c,fringe+halo,soft*.39);
     }
-    c+=vec3(.76,.743,.696)*glow*scatter*transmission*.389;
+    c+=vec3(.76,.743,.696)*glow*scatter*transmission*.192;
     #endif
     vec3 warm=mix(vec3(1.,.893,.833),vec3(1.,.696,.456),tint.x);
-    c+=warm*(veil*(.044+.301*glow)+warmFront*(.713+1.409*glow));
-    c+=vec3(.436,.52,.974)*scatter*.182*exp(-radius*3.5);
+    c+=warm*(veil*(.031+.217*glow)+warmFront*(.41+.842*glow));
+    c+=vec3(.436,.52,.974)*scatter*.108*exp(-radius*4.21);
     vec2 axis=sunUV.xy-.5;
     vec2 offset=(center+.859*axis)*aspect;
     float ghost=length(offset);
-    c+=vec3(.26,.245,.176)*scatter*(.33*(1.-smoothstep(.0,.112,ghost))+.21*exp(-abs(ghost-.097)*152.));
-    c+=vec3(.316,.114,.051)*scatter*.16*(1.-smoothstep(.087,.096,length((center+axis*.6)*aspect)));
+    c+=vec3(.26,.245,.176)*scatter*(.133*(1.-smoothstep(.0,.112,ghost))+.067*exp(-abs(ghost-.097)*152.));
+    c+=vec3(.316,.114,.051)*scatter*.087*(1.-smoothstep(.087,.096,length((center+axis*.6)*aspect)));
   }
   c=1.055*c-.014;
   c=mix(vec3(lum(c)),c,1.042);

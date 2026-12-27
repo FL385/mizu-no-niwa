@@ -1,6 +1,6 @@
 # 水の庭 · 夏日水巷
 
-[走进庭院](https://fl385.github.io/mizu-no-niwa/)　[方形画幅 · 夏日胶片](https://fl385.github.io/mizu-no-niwa/?frame=square&look=summer)
+[走进庭院](https://fl385.github.io/mizu-no-niwa/)　[从树下看夏云](https://fl385.github.io/mizu-no-niwa/?view=sky&look=summer)
 
 木门下浮着纸船。绕过汽水机，三花猫坐在石墩上。再穿过一道门，水巷通向书店、竹林、水车和灯笼亮起的长廊。
 
@@ -23,12 +23,12 @@
 | 点击视野中心的物件、投食 | `E`、`G` |
 | 水巷图、漫步播放或暂停 | `M`、`T` |
 | 切换滤镜、切换时刻 | `K`、`N` |
-| 方形画幅、全屏、拍照 | `V`、`F`、`X` |
+| 全屏、拍照 | `F`、`X` |
 | 声音、鼠标锁定、隐藏界面 | `B`、`L`、`P` |
 
 首次打开默认使用 62% 的夏日胶片。Lo-Fi 面板可预览原色、夏日胶片、旧磁带和蓝调。拖动滑杆调整浓度，按住对比按钮可查看原色。拍照会保存当前画幅的 PNG，画面中不含操作面板。
 
-浏览器会记住滤镜、画幅和开场漫步等设置。系统启用「减少动态效果」时，首次进入会停在原地，可手动开始漫步。
+画面和照片跟随窗口比例，手机旋转时自动重新取景。浏览器会记住滤镜和开场漫步等设置。系统启用「减少动态效果」时，首次进入会停在原地，可手动开始漫步。
 
 <p><img src="media/bookshop.webp" width="49%" alt="午后书店檐下的橘猫和风铃"> <img src="media/lanterns.webp" width="49%" alt="夜里灯笼亮起的水廊"></p>
 
@@ -47,6 +47,7 @@ npm run build
 - `src/route.js` 和 `src/path.js` 控制开场路径、取景与自由行走。
 - `src/map.js`、`src/trail.js` 和 `src/walk.js` 处理地图选点、沿水寻路和碰撞。链接中的 `place` 和 `walk` 可使用 `src/land.js` 内的地点编号。`time` 支持 `day`、`dusk`、`night`。
 - `src/pond.js` 和 `src/town.js` 管理庭院、水巷和物件互动。
+- `src/sky.js` 计算云层的受光与遮挡。水面与天空共用云层，`src/wires.js` 处理檐间电线的抗锯齿。
 - `src/optics.js`、`src/renderer.js` 和 `src/film.js` 负责水面、光照、倒影和滤镜。
 - `tests/` 检查路径连通性、视角、碰撞及物件交互。
 - `vendor/` 包含 Three.js r180 和 [MIT 许可](vendor/three.LICENSE.txt)。配乐、环境声与音效由 OpenAI Sound 生成并剪辑。

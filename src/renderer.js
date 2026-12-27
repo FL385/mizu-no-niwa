@@ -1,8 +1,9 @@
+import {makeBillows} from './sky.js';
 import {lighting,fieldOfView} from './lighting.js';
 import {T,vec,clamp,max,min} from './core.js';
 import {createAtlas,makeNoise} from './art.js';
 import {compactView} from './compact.js';
-import {worldVS,worldFS,depthFS,skyFS,planeVS,causticVS,causticFS,wavesFS,poolFS,blurFS,meterFS,finishFS} from './optics.js';
+import {worldVS,worldFS,depthFS,cloudFS,skyFS,planeVS,causticVS,causticFS,wavesFS,poolFS,blurFS,meterFS,finishFS} from './optics.js';
 
 const U=value=>({value});
 const mat=()=>new T.Matrix4();
@@ -61,7 +62,14 @@ export function setup(canvas,{adaptive=true}={}) {
   const api={daylight,noShadow:[],software,mobile,dynamicLight:!software,fov:1};
   reflection.texture.generateMipmaps=true;
   reflection.texture.minFilter=T.LinearMipmapLinearFilter;
+  const skySize=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),software?896:mobile?2048:4096);
+  const bank=target(1,false,false,true);
+  bank.setSize(skySize,Math.round(skySize*1.12/(Math.PI*2)));
+  bank.texture.wrapS=T.RepeatWrapping;
+  bank.texture.generateMipmaps=true;
+  bank.texture.minFilter=T.LinearMipmapLinearFilter;
   const unis={
+    billows:U(makeBillows()),cloudMap:U(bank.texture),
     shutter:U(new T.Vector2()),deltaTime:U(0),resetLight:U(1),previousLight:U(null),lightMeter:U(null),
     film:U(new T.Vector2(0,0)),tint:U(tint),lamps:U(lamps),
     canopyMatrix:U(mat()),canopyMap:U(canopyDepth.depthTexture),
@@ -81,7 +89,7 @@ export function setup(canvas,{adaptive=true}={}) {
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),screen(skyFS,{depthTest:true}));
   quad.frustumCulled=false;
   const flatCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  const sky=quad.material,surf=screen(wavesFS),pool=screen(poolFS),blur=screen(blurFS),meter=screen(meterFS),finish=screen(finishFS);
+  const clouds=screen(cloudFS),sky=quad.material,surf=screen(wavesFS),pool=screen(poolFS),blur=screen(blurFS),meter=screen(meterFS),finish=screen(finishFS);
   const lightNet=new T.Mesh(new T.PlaneGeometry(2,2,netSize,netSize),
     screen(causticFS,{vertexShader:causticVS,side:T.DoubleSide,transparent:true,forceSinglePass:true,blending:T.AdditiveBlending}));
   lightNet.frustumCulled=false;
@@ -145,7 +153,7 @@ export function setup(canvas,{adaptive=true}={}) {
     // Draw the background at the far plane and let early Z reject roofs,
     // walls and floor before evaluating the clouds.
     pass(sky,target);
-    // Depth-tested additive sprites also need to survive a sky background.
+    // Thin wires and additive sprites blend over the resolved background.
     view.layers.set(2);renderer.render(world,view);view.layers.set(0);
   }
   function setQuality(lev){
@@ -183,6 +191,7 @@ export function setup(canvas,{adaptive=true}={}) {
         culling?.restore();
       }
       if(cold){
+        pass(clouds,bank);
         // A fixed view of the upper sky is shared across the whole town.
         // Keep it separate from the narrower moving sun shadow.
         canopyCam.position.set(-5.2,75,-68.1);

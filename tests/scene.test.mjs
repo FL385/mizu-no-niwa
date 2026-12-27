@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fixture} from './world.mjs';
 import {findPath,lineClear} from './paths.mjs';
 import {T,vec} from '../src/core.js';
-import {ground,places} from '../src/land.js';
+import {ground,places,skyView} from '../src/land.js';
 import {compactView} from '../src/compact.js';
 import {fieldOfView} from '../src/lighting.js';
 import {eyeHeight,walkMesh,radius} from '../src/walk.js';
@@ -24,6 +24,23 @@ const point=(x,z,goal)=>{
   camera.lookAt(goal);
   camera.updateMatrixWorld();
 };
+
+test('the sky entrance is walkable and fits the gate in both orientations',()=>{
+  assert.ok(physics.traversable(skyView.x,skyView.z));
+  for(const aspect of [390/844,3/4,16/9,21/9,32/9]){
+    lens(aspect);
+    nav.jump(skyView);
+    nav.update(0);
+    const view=nav.position;
+    assert.ok(view.pitch>.31&&view.pitch<.4);
+    assert.equal(nav.guidedMode,false);
+    const aim=vec(skyView.tx,skyView.ty,skyView.tz).project(camera);
+    assert.ok(Math.hypot(aim.x,aim.y)<.001);
+    const gate=vec(0,2.88,-6.4).project(camera);
+    assert.ok(Math.max(Math.abs(gate.x),Math.abs(gate.y))<1);
+  }
+  nav.reset();
+});
 
 test('every pair of water alleys connects in both directions at walking clearance',t=>{
   let checked=0,steps=0;

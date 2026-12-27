@@ -1,5 +1,5 @@
 import {PI,TAU,C,rand,pick,col,abs,min,max,WOOD,BARK,TILE,METAL,STONE,PLASTER,GLASS,LEAF} from './core.js';
-import {mount,cedar,frame,light,plaster,ink,bronze,gold,roofs,panel,plaque,windowGrid,balustrade,roof,gable,canopy,noren,lantern,crate,rope} from './joinery.js';
+import {mount,cedar,frame,light,plaster,ink,bronze,gold,roofs,panel,plaque,windowGrid,balustrade,roof,gable,canopy,noren,lantern,crate} from './joinery.js';
 import {pot} from './plants.js';
 import {climber,sill,rainChain,eaveDetail,washcloth} from './veranda.js';
 
@@ -212,20 +212,10 @@ function utilityPole(b){
   b.beam([0,4.03,0],[.72,4.28,0],.077,.075,bronze,METAL);
   b.glow(-1.3,()=>b.box(.618,4.213,0,.62,.089,.234,0xffedad,GLASS));
 }
-export function powerLines(ctx,points,skipFirst=false){
-  for(let i=0;i<points.length;i++){
-    let [x,z]=points[i],a=points[Math.max(i-1,0)];
-    if(!(skipFirst&&i===0)){
-      ctx.place('utility',utilityPole,x,0,z,1,0,107);
-      ctx.wall(x,z,.264,.264,7.99,-.42,0,'pole');
-      ctx.addLight(x,z,4.14,.56);
-    }
-    if(i===0)continue;
-    ctx.make('wires',b=>{
-      for(let j=0;j<5;j++){
-        let d=(j%3-1)*.632,h=7.709-Math.floor(j/3)*.954;
-        rope(b,[x+d,h,z],[a[0]+d,h,a[1]],.39+.046*j,10,.022,0x35313a);
-      }
-    },81,false);
+export function utilityPoles(ctx,points,skipFirst=false){
+  for(const [x,z,yaw] of points.slice(skipFirst?1:0)){
+    ctx.place('utility',utilityPole,x,0,z,1,yaw,107);
+    ctx.wall(x,z,.264,.264,7.99,-.42,0,'pole');
+    ctx.addLight(x,z,4.14,.56);
   }
 }

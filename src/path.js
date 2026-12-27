@@ -62,10 +62,9 @@ export function navigator3D(app,scene,audio){
     outing=path;tourTime=0;travel=0;bending=false;zoomLevel=1;
     paused=false;guidedMode=true;
   }
-  // The gate fills the height of the square shot. On wide displays
-  // move the eye back at BOTH gates to preserve the angulation to the
-  // plaque above and the boat below. The rightward arc clears the island.
-  // When rotating a device or switching frames, ease in the new offset.
+  // Ease the eye back at both gates on wide displays so the plaque and
+  // the boat stay in view. The rightward arc keeps clear of the island.
+  // Blend toward the new offset when the device rotates.
   function framing(dt){
     const {aspect}=app.camera;
     const offset=clamp(3.08*(.647/Math.tan(fieldOfView(aspect)*Math.PI/360)-1),0,1.046);

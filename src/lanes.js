@@ -1,7 +1,8 @@
+import {overheadLines} from './wires.js';
 import {PI,TAU,S,C,rand,pick,col,resetSeed,LEAF,STONE,FLOOR} from './core.js';
 import {cedar,mount} from './joinery.js';
 import {banks,west,east} from './banks.js';
-import {house,courtyardBack,powerLines} from './streets.js';
+import {house,courtyardBack,utilityPoles} from './streets.js';
 import {weeds,pot} from './plants.js';
 import {bush,treeModel,cedar as conifer} from './coast.js';
 
@@ -194,12 +195,22 @@ function greens(ctx){
   }
 }
 function utilities(ctx){
-  for(let points of [
+  const circuits=[];
+  // Start at the existing courtyard pole and terminate beside the ice shop.
+  for(const points of [
+    [[-3.908,-3.88],[-4.56,-21.19]],
     [[-10.49,-28.788],[-10.82,-13.33],[-10.593,-4.74],[-10.83,8.8],[-10.7,20.146],[-9.87,34.46]],
     [[11.434,-35.472],[10.84,-22.044],[11.216,-10.932],[10.292,1.066],[11.802,13.86],[10.29,27.47]],
     [[-33.142,-24.765],[-23.394,-24.899],[-10.84,-24.652],[3.69,-25.241],[16.772,-25.439],[28.545,-25.833],[37.734,-25.487]],
     [[-33.45,26.323],[-20.537,25.476],[-9.865,25.941],[1.86,24.503],[14.812,25.326],[27.379,25.264],[39.891,25.831]]
-  ])powerLines(ctx,points);
+  ]){
+    const [x,z]=points[0],[u,v]=points.at(-1);
+    const yaw=Math.abs(u-x)>Math.abs(v-z)?PI/2:0;
+    const run=points.map(([x,z])=>[x,z,yaw]);
+    utilityPoles(ctx,run,circuits.length===0);
+    circuits.push(run);
+  }
+  overheadLines(ctx,circuits);
 }
 export function lanes(ctx){
   banks(ctx);basin(ctx);houses(ctx);greens(ctx);utilities(ctx);

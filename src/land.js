@@ -5,6 +5,8 @@ export const inBounds=(x,z)=>Math.abs(x)<=WIDTH&&Math.abs(z)<=DEPTH;
 export const ground=(x,z)=>-.557;
 export const floorType=()=> 'water';
 export const home={x:1.273,z:9.791,tx:1.379,ty:.72,tz:0};
+// A second shared entry under the tree, facing the opening between the eaves.
+export const skyView={x:2.36,z:-.426,tx:.434,ty:2.34,tz:-3.22};
 export const places=[
   ['niwa','水の庭',1.273,9.791,1.379,.72,0],
   ['soda','ラムネ',.24,6.56,0,.32,0],

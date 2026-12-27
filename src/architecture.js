@@ -425,8 +425,6 @@ export function cables(b){
       let x=(j%3-1)*.632,y=7.709-Math.floor(j/3)*.954;
       b.post(x,y-.12,0,.05,.197,0xc6c3ad,TILE,6);
       b.post(x,y-.1,0,.082,.071,0x6d7774,METAL,6);
-      let wire=t=>[x-1.26*t,y-S(PI*t)*(.405+.059*j),-t*15.86];
-      for(let k=0;k<14;k++)b.tube(wire(k/14),wire((k+1)/14),.012,.012,0x282934,METAL,4,false);
     }
     b.beam([0,4.811,0],[.325,4.618,.207],.056,.056,0x47484a,METAL);
     b.beam([.325,4.618,.207],[.532,4.618,.218],.048,.048,0x464848,METAL);
