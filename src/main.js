@@ -1,3 +1,4 @@
+import {mouseLook} from './mouse.js';
 import {palette} from './palette.js';
 import {makeTown} from './town.js';
 import {travelMap} from './map.js';
@@ -33,7 +34,8 @@ function boot(){
   let timer,fade,aimTimer,hoverAt=0,pinch=0;
   const hands=new Map(),center=new T.Vector2(0,0);
   const modal=()=>help.open||map.open;
-  const locked=()=>document.pointerLockElement===canvas;
+  const hasMouse=matchMedia('(any-pointer:fine)');
+  let hinted=false;
   const hideTip=()=>canvas.classList.remove('hot');
   const nudge=(msg,ms=1330)=>{
     clearTimeout(timer);$('notice').textContent=msg;$('notice').classList.add('show');
@@ -69,6 +71,8 @@ function boot(){
     aimTimer=setTimeout(()=>world.classList.remove('pointing'),1900);
   }
   function release(){
+    mouse.stop();
+    world.classList.remove('locked','hint');
     for(const h of hands.values())clearTimeout(h.timer);
     hands.clear();nav.resetInput();pinch=0;
     canvas.classList.remove('drag','hot');
@@ -123,7 +127,6 @@ function boot(){
   });
   function openPanel(panel){
     if(panel.open){panel.close();return;}
-    if(locked())document.exitPointerLock();
     release();menu(false);
     if(panel===map)showMap();
     panel.showModal();panel.querySelector('.close').focus({preventScroll:true});
@@ -155,16 +158,19 @@ function boot(){
     }
   }
   function horizon(){nav.level();if(help.open)help.close();hud();}
-  function capturePointer(){
-    if(locked()){document.exitPointerLock();return;}
-    const warn=()=>nudge('按住鼠标拖动环顾');
-    try{
-      if(canvas.requestPointerLock)canvas.requestPointerLock()?.catch(warn);else warn();
-    }catch{warn();}
+  function leaveLook(){
+    release();world.classList.remove('clean');menu(false);
   }
-  document.addEventListener('pointerlockchange',()=>{
-    release();menu(false);world.classList.toggle('locked',locked());
-    if(locked())takeControl();
+  const mouse=mouseLook(canvas,nav,{
+    activate,feed,leave:leaveLook,
+    enter(){
+      if(modal()||tabHidden||unavailable)return false;
+      if(hands.size)release();
+      if(!toolbar.hidden)menu(false);
+      canvas.focus({preventScroll:true});interact();takeControl();hideTip();
+      hinted=true;world.classList.remove('hint');world.classList.add('locked');
+      return true;
+    }
   });
   function sound(){
     if(!audio.started)audio.mute(false);else audio.mute(!audio.muted);
@@ -216,9 +222,14 @@ function boot(){
       if(!['Tab','Space','Enter','KeyK','KeyN','KeyX','KeyB'].includes(e.code))menu(false);
     }
     if(e.target.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
+    if(e.code==='Tab'&&mouse.active){leaveLook();return;}
     if(movementKeys.has(e.code)){
       e.preventDefault();
-      if(!e.repeat){interact();hideTip();menu(false);}
+      if(e.repeat&&!nav.keys.has(e.code))return;
+      if(!e.repeat){
+        if(!mouse.active&&hasMouse.matches&&/^Key[WASD]$/.test(e.code))mouse.start();
+        else {interact();hideTip();menu(false);}
+      }
       if(!e.code.startsWith('Shift'))takeControl();
       if(e.code.startsWith('Arrow'))aim();
       nav.keys.add(e.code);return;
@@ -231,7 +242,7 @@ function boot(){
       case 'KeyK':colors.cycle();break;
       case 'KeyN':hour();break;
       case 'KeyP':menu(false);world.classList.toggle('clean');break;
-      case 'KeyL':capturePointer();break;
+      case 'KeyL':if(mouse.active)leaveLook();else mouse.start();break;
       case 'KeyF':fullscreen();break;
       case 'KeyT':play();break;
       case 'KeyH':case 'Slash':openPanel(help);break;
@@ -239,7 +250,7 @@ function boot(){
       case 'KeyR':home();break;
       case 'Space':case 'KeyE':aim();activate();break;
       case 'KeyG':feed();break;
-      case 'Escape':release();world.classList.remove('clean');menu(false);break;
+      case 'Escape':leaveLook();break;
       default:return;
     }
     if(e.code!=='KeyB')interact();
@@ -252,9 +263,9 @@ function boot(){
     return new T.Vector2((x-box.left)*2/box.width-1,1-(y-box.top)*2/box.height);
   }
   function press(e){
-    if(modal()||e.button===1)return;
+    if(e.pointerType==='mouse'||modal()||e.button===1)return;
+    if(mouse.active)release();
     if(!toolbar.hidden){e.preventDefault();menu(false);canvas.focus({preventScroll:true});return;}
-    if(locked()){if(e.button===2)nav.walk(true);else activate();return;}
     e.preventDefault();canvas.focus({preventScroll:true});interact();controls(2230);
     const u=e.clientX,v=e.clientY,touch=e.pointerType==='touch',box=canvas.getBoundingClientRect();
     canvas.setPointerCapture(e.pointerId);
@@ -281,16 +292,14 @@ function boot(){
     },516);
   }
   function drag(e){
-    if(locked()){
-      nav.look(e.movementX*.00216,-e.movementY*.00216);return;
-    }
+    if(mouse.active)return;
     const hand=hands.get(e.pointerId);
     if(!hand){
       if(e.pointerType!=='touch'){
         controls();
-        if(performance.now()-hoverAt>83){
-          let target=scene.targetAt(uv(e.clientX,e.clientY));
-          canvas.classList.toggle('hot',!!target);hoverAt=performance.now();
+        if(!hinted&&toolbar.hidden&&e.pointerType==='mouse'){
+          hinted=true;world.classList.add('hint');
+          setTimeout(()=>world.classList.remove('hint'),3600);
         }
       }
       return;
@@ -327,7 +336,6 @@ function boot(){
     hand.lastU=x;hand.lastV=y;
   }
   function lift(e){
-    if(locked()){if(e.button===2)nav.walk(false);return;}
     let hand=hands.get(e.pointerId);
     if(!hand)return;
     clearTimeout(hand.timer);
@@ -367,8 +375,12 @@ function boot(){
       if(!ready||nav.guidedMode&&now-first<560)dt=0;
       if(!modal()||snap||!ready){
         if(!modal()){
+          mouse.update(dt);
           const n=Math.max(1,Math.ceil(dt/.038));
           for(let i=0;i<n;i++)nav.update(dt/n);
+          if(mouse.active&&now-hoverAt>83){
+            canvas.classList.toggle('hot',!!scene.targetAt(center));hoverAt=now;
+          }
         }
         engine.draw(nav.time,dt);
         if(snap){exportFrame();last=0;}

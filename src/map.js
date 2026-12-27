@@ -27,7 +27,7 @@ export function travelMap(canvas,scene,nav,visit){
     plan=nav.plan(id);
     sketch(canvas,scene,nav.position,plan);
     $('arrive').disabled=!id;$('stroll').disabled=!plan;
-    $('mapNote').textContent=plan?'约 '+Math.max(1,Math.round(plan.duration))+' 秒　拖动可接手':
+    $('mapNote').textContent=plan?'约 '+Math.max(1,Math.round(plan.duration))+' 秒　点画面接手':
       id?'此处无法起步，可直接到达':'点选地名或圆点';
   }
   canvas.addEventListener('click',e=>{

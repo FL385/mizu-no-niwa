@@ -19,7 +19,7 @@
 </head>
 <body>
 <main id="world">
-  <canvas id="pond" tabindex="0" aria-label="水之庭。拖动环顾，W A S D 行走，点击互动。按 H 查看操作。"></canvas>
+  <canvas id="pond" tabindex="0" aria-label="水之庭。点击画面后，移动鼠标环顾，Esc 释放鼠标。W A S D 行走，按 H 查看操作。"></canvas>
   <div id="movement" aria-hidden="true"><i></i></div>
   <div id="aim" aria-hidden="true"></div>
   <div id="notice" role="status"></div>
@@ -39,6 +39,7 @@
       <div id="looks"></div>
       <div class="adjust"><label for="mix">浓度</label><input id="mix" type="range" min="0" max="100" step="1"><output id="amount" for="mix"></output><button id="compare">按住看原色</button></div>
     </section>
+    <span id="mouseHint" aria-hidden="true">点击画面后移动鼠标环顾 · Esc 退出</span>
     <button id="boat" aria-label="打开操作面板" aria-expanded="false" aria-controls="toolbar" title="画面与声音 · H 查看操作">
       <svg viewBox="0 0 48 36"><path d="m2 14 22 7 22-7-10 14H12ZM13 17 24 3l11 14M24 3v18l4 7"/><path opacity=".66" d="M6 33h16m5 0h11"/></svg>
     </button>
@@ -56,12 +57,13 @@
     <header><h2 id="helpTitle">水の庭</h2><button id="close" class="close" aria-label="关闭操作说明">×</button></header>
     <p>点一下画面，就能听见水声。</p>
     <dl class="desktop">
-      <dt>移动</dt><dd>W A S D 行走，按住 Shift 加快，C 蹲低</dd>
-      <dt>环顾</dt><dd>拖动画面或用方向键，滚轮拉近，Q 回正</dd>
-      <dt>互动</dt><dd>点击或按 E，按住水面或按 G 喂鱼</dd>
+      <dt>环顾</dt><dd>点一下画面，移动鼠标环顾，Esc 释放鼠标</dd>
+      <dt>行走</dt><dd>W A S D 移动，按住右键前进，Shift 加快，C 蹲低</dd>
+      <dt>互动</dt><dd>白点对准物件后按左键或 E，长按左键或按 G 喂鱼</dd>
+      <dt>视角</dt><dd>方向键环顾，滚轮缩放，Q 回正，L 切换鼠标控制</dd>
       <dt>漫步</dt><dd>T 播放或暂停，M 选去处，R 回到庭院</dd>
       <dt>画面</dt><dd>K 滤镜，N 时刻，F 全屏，X 拍照</dd>
-      <dt>其他</dt><dd>B 声音，L 锁定鼠标，P 隐藏界面</dd>
+      <dt>其他</dt><dd>B 声音，P 隐藏界面</dd>
     </dl>
     <dl class="mobile">
       <dt>移动</dt><dd>在左半边拖动，拖得远些就能走快一点</dd>
