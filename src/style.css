@@ -4,13 +4,13 @@ html,body,main{width:100%;height:100%;margin:0;overflow:hidden;background:#08161
 body{font:14px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--paper);user-select:none;-webkit-user-select:none}
 #world{display:grid;place-items:center;position:fixed;inset:0;overscroll-behavior:none}
 #pond{position:absolute;inset:0;margin:auto;display:block;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;outline:0;cursor:pointer}
-#pond.drag{cursor:grabbing}.idle #pond,.locked #pond,.clean #pond{cursor:none}
+.looking #pond{cursor:default}.looking #pond.hot{cursor:pointer}#pond.drag{cursor:grabbing}
 button,input{font:inherit;color:inherit;border:0;background:none;touch-action:manipulation;cursor:pointer;padding:0;accent-color:var(--accent)}
 button{display:flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border-radius:10px;transition:background-color .16s}
 button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 button:disabled,input:disabled{opacity:.49;cursor:default}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.64;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
-[hidden],.locked #corner,.clean #corner,.clean #notice,.clean #aim,.clean #movement{display:none!important}
+[hidden],.clean #corner,.clean #notice,.clean #aim,.clean #movement{display:none!important}
 #corner{position:absolute;bottom:var(--bottom);right:var(--right);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #corner>*{pointer-events:auto}
 #mouseHint{position:absolute;bottom:8px;right:56px;white-space:nowrap;padding:6px 13px;border-radius:18px;background:#092e3799;color:#fff;font-size:12px;pointer-events:none;opacity:0;transition:opacity .32s}
@@ -30,8 +30,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.64;stroke-linecap
 #movement{display:none;position:absolute;margin:-48px;pointer-events:none;width:96px;height:96px;border-radius:50%;border:1px solid #fff9;background:#032a3522}
 #movement i{display:block;width:34px;height:34px;margin:30px;border-radius:50%;background:#fff9;box-shadow:0 1px 7px #0f222533}
 #aim{position:absolute;opacity:0;pointer-events:none;width:5px;height:5px;background:#fff;border-radius:50%;box-shadow:0 0 0 1px #20363b8f}
-.locked #aim,.pointing #aim{opacity:.85}
-.locked #pond.hot~#aim{box-shadow:0 0 0 3px #173f4566,0 0 0 4px #fff,0 0 0 5px #173f4555}
+.pointing #aim{opacity:.85}
 #filterMenu{padding:4px 14px 14px;width:min(393px,100vw - var(--right) - 10px)}
 .filtering #toolbar{display:none}
 header,footer,.adjust{display:flex;align-items:center;justify-content:space-between;gap:10px}

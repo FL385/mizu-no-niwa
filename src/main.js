@@ -72,7 +72,7 @@ function boot(){
   }
   function release(){
     mouse.stop();
-    world.classList.remove('locked','hint');
+    world.classList.remove('looking','hint');
     for(const h of hands.values())clearTimeout(h.timer);
     hands.clear();nav.resetInput();pinch=0;
     canvas.classList.remove('drag','hot');
@@ -162,13 +162,14 @@ function boot(){
     release();world.classList.remove('clean');menu(false);
   }
   const mouse=mouseLook(canvas,nav,{
-    activate,feed,leave:leaveLook,
+    activate:(x,y,feeding)=>activate(uv(x,y),feeding),
+    leave:release,
     enter(){
       if(modal()||tabHidden||unavailable)return false;
       if(hands.size)release();
       if(!toolbar.hidden)menu(false);
-      canvas.focus({preventScroll:true});interact();takeControl();hideTip();
-      hinted=true;world.classList.remove('hint');world.classList.add('locked');
+      interact();takeControl();hideTip();
+      hinted=true;world.classList.remove('hint');world.classList.add('looking');
       return true;
     }
   });
@@ -292,7 +293,7 @@ function boot(){
     },516);
   }
   function drag(e){
-    if(mouse.active)return;
+    if(mouse.active){controls();return;}
     const hand=hands.get(e.pointerId);
     if(!hand){
       if(e.pointerType!=='touch'){
@@ -378,8 +379,9 @@ function boot(){
           mouse.update(dt);
           const n=Math.max(1,Math.ceil(dt/.038));
           for(let i=0;i<n;i++)nav.update(dt/n);
-          if(mouse.active&&now-hoverAt>83){
-            canvas.classList.toggle('hot',!!scene.targetAt(center));hoverAt=now;
+          if(mouse.point&&now-hoverAt>83){
+            const {clientX,clientY}=mouse.point;
+            canvas.classList.toggle('hot',!!scene.targetAt(uv(clientX,clientY)));hoverAt=now;
           }
         }
         engine.draw(nav.time,dt);
