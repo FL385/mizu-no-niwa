@@ -21,6 +21,8 @@ export function navigator3D(app,scene,audio){
   let dolly=0,portrait=0,wide=0,narrow=0;
   function resetInput(){
     keys.clear();forward=false;stick.set(0,0,0);touchFast=false;vel.set(0,0,0);
+    // Stop any remaining turn at the displayed angle on Escape or focus loss.
+    yaw=pose.yaw;pitch=pose.pitch;
   }
   function takeover(){
     if(guidedMode||paused){

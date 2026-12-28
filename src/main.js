@@ -34,7 +34,6 @@ function boot(){
   let timer,fade,aimTimer,hoverAt=0,pinch=0;
   const hands=new Map(),center=new T.Vector2(0,0);
   const modal=()=>help.open||map.open;
-  const hasMouse=matchMedia('(any-pointer:fine)');
   let hinted=false;
   const hideTip=()=>canvas.classList.remove('hot');
   const nudge=(msg,ms=1330)=>{
@@ -162,13 +161,13 @@ function boot(){
     release();world.classList.remove('clean');menu(false);
   }
   const mouse=mouseLook(canvas,nav,{
-    activate:(x,y,feeding)=>activate(uv(x,y),feeding),
-    leave:release,
+    activate,feed,leave:leaveLook,
+    fallback:()=>nudge('浏览器未锁定鼠标，移到画面边缘可持续转向',2800),
     enter(){
       if(modal()||tabHidden||unavailable)return false;
       if(hands.size)release();
       if(!toolbar.hidden)menu(false);
-      interact();takeControl();hideTip();
+      canvas.focus({preventScroll:true});interact();takeControl();hideTip();
       hinted=true;world.classList.remove('hint');world.classList.add('looking');
       return true;
     }
@@ -227,10 +226,7 @@ function boot(){
     if(movementKeys.has(e.code)){
       e.preventDefault();
       if(e.repeat&&!nav.keys.has(e.code))return;
-      if(!e.repeat){
-        if(!mouse.active&&hasMouse.matches&&/^Key[WASD]$/.test(e.code))mouse.start();
-        else {interact();hideTip();menu(false);}
-      }
+      if(!e.repeat){interact();hideTip();menu(false);}
       if(!e.code.startsWith('Shift'))takeControl();
       if(e.code.startsWith('Arrow'))aim();
       nav.keys.add(e.code);return;
@@ -293,7 +289,7 @@ function boot(){
     },516);
   }
   function drag(e){
-    if(mouse.active){controls();return;}
+    if(mouse.active)return;
     const hand=hands.get(e.pointerId);
     if(!hand){
       if(e.pointerType!=='touch'){
@@ -379,9 +375,8 @@ function boot(){
           mouse.update(dt);
           const n=Math.max(1,Math.ceil(dt/.038));
           for(let i=0;i<n;i++)nav.update(dt/n);
-          if(mouse.point&&now-hoverAt>83){
-            const {clientX,clientY}=mouse.point;
-            canvas.classList.toggle('hot',!!scene.targetAt(uv(clientX,clientY)));hoverAt=now;
+          if(mouse.active&&now-hoverAt>83){
+            canvas.classList.toggle('hot',!!scene.targetAt(center));hoverAt=now;
           }
         }
         engine.draw(nav.time,dt);
